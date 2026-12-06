@@ -60,10 +60,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/* \
   && COREDIR=/usr/lib/aarch64-linux-gnu/libretro \
   && mkdir -p "$COREDIR" \
-  && for core in stella2014 prosystem; do \
+  && for core in \
+       stella2014 prosystem \
+       genesis_plus_gx fceumm snes9x mgba \
+       atari800 a5200 mednafen_pce_fast \
+       virtualjaguar vice_xpet; do \
        curl -sL "https://buildbot.libretro.com/nightly/linux/aarch64/latest/${core}_libretro.so.zip" \
             -o /tmp/${core}.zip \
-       && unzip -o /tmp/${core}.zip -d "$COREDIR/" \
+       && unzip -o -q /tmp/${core}.zip -d "$COREDIR/" \
        && rm /tmp/${core}.zip \
        && echo "Installed: $COREDIR/${core}_libretro.so"; \
      done

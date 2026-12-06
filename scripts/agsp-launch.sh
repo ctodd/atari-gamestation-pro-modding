@@ -23,14 +23,20 @@ declare -A CORE_MAP=(
     [".a52"]="a5200_libretro.so"
     [".a78"]="prosystem_libretro.so"
     [".nes"]="fceumm_libretro.so"
+    [".fds"]="fceumm_libretro.so"
     [".smc"]="snes9x_libretro.so"
     [".sfc"]="snes9x_libretro.so"
     [".md"]="genesis_plus_gx_libretro.so"
+    [".gen"]="genesis_plus_gx_libretro.so"
+    [".sms"]="genesis_plus_gx_libretro.so"
+    [".gg"]="genesis_plus_gx_libretro.so"
     [".bin"]="genesis_plus_gx_libretro.so"
     [".gb"]="mgba_libretro.so"
     [".gbc"]="mgba_libretro.so"
     [".gba"]="mgba_libretro.so"
     [".pce"]="mednafen_pce_fast_libretro.so"
+    [".jag"]="virtualjaguar_libretro.so"
+    [".j64"]="virtualjaguar_libretro.so"
 )
 
 find_core() {
