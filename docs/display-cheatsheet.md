@@ -178,5 +178,5 @@ xdotool type "text to type"
 | `XFree86-VidModeExtension missing` | Harmless — Xvfb doesn't expose this deprecated extension; RetroArch still runs |
 | `xdg-screensaver: not found` | Harmless — now suppressed by installing `xdg-utils` in the image |
 | RetroArch can't find core | Copy core to `/workspace/cores/` or install via Online Updater |
-| Container already running | `docker rm -f agsp-display` then `make display` |
+| `x11vnc: unrecognized option -clipboard` | Old image baked the wrong script. Run `make rebuild-display` (forces `--no-cache`) then `make display`. |
 | Cores lost after restart | Use `/workspace/cores/` — host-persisted. Cores in `~/.config/retroarch/cores/` are lost. |

@@ -23,7 +23,7 @@ ROOTFS_MAX_BYTES := 77491200
 _run = $(COMPOSE) run --rm dev sh -c
 
 .PHONY: build rebuild shell run test \
-        build-display display display-safe \
+        build-display rebuild-display display display-safe \
         shell-safe shell-analyze \
         firmware-info \
         firmware-extract-boot firmware-extract-rootfs \
@@ -56,6 +56,9 @@ test: ## Verify all tools are installed and working
 
 build-display: build ## Build the display container (extends dev, adds VNC + emulators)
 	docker build -t agsp-dev-display -f Dockerfile.display .
+
+rebuild-display: ## Rebuild the display container from scratch (bypasses cache; use after script changes)
+	docker build --no-cache -t agsp-dev-display -f Dockerfile.display .
 
 display: build-display ## Start display container  (VNC: :5900, noVNC: http://localhost:6080/vnc.html)
 	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display
