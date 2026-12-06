@@ -69,9 +69,23 @@ video_refresh_rate = "60.0"
 audio_driver = "sdl2"
 audio_mute_enable = "true"
 audio_sync = "true"
+
+# Flicker reduction: threaded video decouples rendering from the game loop.
+# Triple buffering gives x11vnc more complete frames to capture.
+# Bilinear smoothing improves perceived image quality over VNC.
+video_threaded = "true"
+video_max_swapchain_images = "3"
+video_smooth = "true"
 EOF
     mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
 fi
+
+# Configure Stella to open the AGSP game library by default
+STELLA_CFG="$XDG_CONFIG_HOME/stella/stellarc"
+mkdir -p "$(dirname "$STELLA_CFG")"
+[ -f "$STELLA_CFG" ] || cat > "$STELLA_CFG" <<'EOF'
+romdir = /workspace/firmware/v1.30/data/Games/Atari_Games/Atari 2600
+EOF
 
 # SDL_AUDIODRIVER=dummy is set as a Docker ENV in Dockerfile.display — it is
 # already in every process's environment. No export needed here.
@@ -146,12 +160,32 @@ xsetroot -solid '#0d1b2a'
 # ── 3. Auto-launch xterm ──────────────────────────────────────────────────────
 # 150×38 fits within 1280×720 at Monospace-10 (~8px wide chars → 1200px + borders).
 # If you lose focus (beeping when typing), right-click the desktop → New Terminal.
+#
+# Print a welcome message inside the xterm so apps and commands are always visible.
+cat > /tmp/motd.sh <<'MOTDEOF'
+#!/bin/sh
+cat <<'MSG'
+╔══════════════════════════════════════════════════════╗
+║           AGSP Display Container                    ║
+╠══════════════════════════════════════════════════════╣
+║  stella           Atari 2600 emulator               ║
+║  retroarch        libretro game picker              ║
+║  agsp-launch      AGSP-style game selector          ║
+╠══════════════════════════════════════════════════════╣
+║  Right-click desktop for the app menu.              ║
+║  Clipboard: enable bidirectional in TigerVNC prefs  ║
+║    then Cmd+V pastes into this terminal.            ║
+╚══════════════════════════════════════════════════════╝
+MSG
+exec bash
+MOTDEOF
+chmod +x /tmp/motd.sh
 xterm \
     -title "AGSP Dev — $(hostname)" \
     -geometry 150x38+0+0 \
     -fa 'Monospace' -fs 10 \
     -bg '#0d1b2a' -fg '#00d4aa' \
-    -e bash &
+    -e /tmp/motd.sh &
 sleep 0.3
 
 # ── 3. x11vnc (VNC server) ────────────────────────────────────────────────────

@@ -24,6 +24,7 @@ _run = $(COMPOSE) run --rm dev sh -c
 
 .PHONY: build rebuild setup install-vnc shell shell-safe shell-analyze run test \
         build-display rebuild-display display display-stop display-safe display-shell \
+        cores-populate \
         firmware-info \
         firmware-extract-boot firmware-extract-rootfs \
         firmware-analyze-init firmware-build-custom firmware-flash-custom \
@@ -84,6 +85,14 @@ display-safe: build-display ## Start display container with firmware/pcuae/tools
 
 display-shell: ## Open a second terminal in the running display container
 	bash scripts/display-shell.sh
+
+cores-populate: ## Copy arm64 libretro cores from display image to workspace/cores/arm64/
+	@echo "Copying arm64 cores from display image to cores/arm64/ ..."
+	@mkdir -p cores/arm64
+	docker run --rm \
+	  -v "$(PWD)/cores/arm64:/dest" \
+	  agsp-dev-display \
+	  bash -c "cp /usr/lib/aarch64-linux-gnu/libretro/*.so /dest/ && echo Copied \$$(ls /dest/*.so | wc -l) cores"
 
 # ── Firmware analysis ─────────────────────────────────────────────────────────
 
