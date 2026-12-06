@@ -5,21 +5,21 @@ A development workspace for building custom games, tools, and firmware for the *
 ## Quick start
 
 ```bash
-# 1. Install macOS host tools (rkdeveloptool, Stella, RetroArch, Homebrew for arm64)
-bash scripts/setup-local.sh
+# 1. Install macOS host tools (rkdeveloptool, Stella, RetroArch, unrar, Rust)
+bash scripts/setup-local.sh                        # ~5 min
 
 # 2. Build the dev container
-make build
+make build && make test                            # ~10 min; confirms 25/25 tools
 
-# 3. Open a dev shell
-make shell          # headless: cross-compiler, dasm, batariBasic, firmwre tools, Rust/Zig
+# 3. Dev shell (cross-compiler, dasm, batariBasic, 7800basic, cc65, Rust/Zig)
+make shell
 
-# 4. Build the display container and open with VNC
-make build-display
-make display        # → browser: http://localhost:6080/vnc.html  VNC: :5900
+# 4. Visual shell with VNC — run emulators, test games, see output
+make build-display && make display                 # then: http://localhost:6080/vnc.html
 ```
 
-> **Licensed files are not committed.** See `firmware/v1.30/README.md`, `pcuae/README.md`, and `tools/README.md` for download instructions.
+> **Licensed firmware not included.** Download from My Arcade → `firmware/v1.30/README.md`.  
+> **New here?** Start with `DEVELOPER.md` — it walks through every step end-to-end.
 
 ---
 
