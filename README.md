@@ -1,25 +1,19 @@
 # Atari Gamestation Pro — Game Development
 
-A development workspace for building custom games, tools, and firmware for the **Atari Gamestation Pro (AGSP)** — a Rockchip RK3032 ARM Linux game console running a vendor-modified RetroArch.
+A development workspace for building custom games, tools, and firmware for the **Atari Gamestation Pro (AGSP)** — a Rockchip RK3032 ARM Linux game console. By Chris Miller.
 
 ## Quick start
 
 ```bash
-# 1. Install macOS host tools (rkdeveloptool, Stella, RetroArch, unrar, Rust)
-bash scripts/setup-local.sh                        # ~5 min
+# One-command setup (macOS host tools + both containers + firmware check)
+bash scripts/setup.sh          # ~20 min total; safe to re-run
 
-# 2. Build the dev container
-make build && make test                            # ~10 min; confirms 25/25 tools
-
-# 3. Dev shell (cross-compiler, dasm, batariBasic, 7800basic, cc65, Rust/Zig)
-make shell
-
-# 4. Visual shell with VNC — run emulators, test games, see output
-make build-display && make display                 # then: http://localhost:6080/vnc.html
+# Then start the display container to test games via VNC
+bash scripts/display-start.sh  # → http://localhost:6080/vnc.html  or  TigerVNC :5900
 ```
 
-> **Licensed firmware not included.** Download from My Arcade → `firmware/v1.30/README.md`.  
-> **New here?** Start with `DEVELOPER.md` — it walks through every step end-to-end.
+> **Licensed firmware not included.** See `firmware/v1.30/README.md` for the download link.  
+> **Full walkthrough:** `DEVELOPER.md` — setup through first flash, end to end.
 
 ---
 
@@ -30,7 +24,8 @@ make build-display && make display                 # then: http://localhost:6080
 | SoC | Rockchip RK3032 — 2× Cortex-A7 @ 1.0 GHz, Mali-400 MP1 (ARMv7, NEON) |
 | RAM | 256 MB DDR3 |
 | Storage | ~256 MB SPI NAND (Winbond 25N02KV) |
-| OS | Linux 4.4.194, squashfs root, BusyBox ash, SDL2 2.0.7 |
+| OS | Linux 4.4.194, squashfs root (read-only), BusyBox ash, SDL2 2.0.7 |
+| Frontend | `/usr/bin/game` — MiniGUI 3.2, renders via DRM/KMS (`libdrm.so.2`) |
 | Ports | Rear: USB-C power + HDMI. Front: 2× USB-C. Side: microSD to 128 GB |
 | Debug | 3-pin UART, 115200 baud (disabled in device tree; enable from U-Boot on custom fw) |
 | Recovery | Hold rear button at power-on → Rockchip MaskROM; reflash via USB-C |
@@ -41,60 +36,101 @@ make build-display && make display                 # then: http://localhost:6080
 
 ```
 atari-game-station-pro/
-├── Dockerfile              # dev container (cross-compiler, all build tools)
-├── Dockerfile.display      # extends dev + Xvfb/noVNC/Stella/RetroArch
+├── AGENTS.md               AI agent context (read by Kiro + other harnesses)
+├── CONTRIBUTING.md
+├── DEVELOPER.md            end-to-end developer setup walkthrough
+├── LICENSE                 MIT
+├── Makefile                all workflow commands — `make help`
+├── Dockerfile              dev container (cross-compiler, all build tools)
+├── Dockerfile.display      extends dev + Xvfb/noVNC/Stella/RetroArch
 ├── docker-compose.yml
-├── Makefile
+├── cores/
+│   ├── arm64/              arm64 libretro cores for the display container
+│   └── arm32-device/       ARM32 cores for the physical AGSP (18 cores, deploy to SD)
 ├── docs/
-│   ├── modding-guide.md         complete AGSP modding reference
-│   ├── hardware-and-roadmap.md  hardware deep-dive and dev roadmap
-│   ├── firmware-findings.md     firmware analysis sessions
-│   ├── firmware-custom-build.md how to build our custom firmware hook
-│   ├── container-guide.md       dev + display container guide
-│   ├── windows-vs-macos.md      what requires Windows (and workarounds)
-│   └── bookmarks.html           research bookmarks
+│   ├── display-cheatsheet.md   VNC usage, controller mappings, troubleshooting
+│   ├── firmware-custom-build.md  custom firmware workflow
+│   ├── firmware-findings.md    rootfs analysis sessions
+│   ├── hardware-and-roadmap.md hardware deep-dive with 71 citations
+│   ├── modding-guide.md        practical modding reference
+│   ├── references.md           consolidated URL list
+│   ├── rootfs-space.md         removable files, space recovery
+│   ├── security.md             container security model
+│   ├── usb-and-networking.md   USB ports, kernel modules, networking
+│   └── windows-vs-macos.md     what requires Windows (and workarounds)
 ├── firmware/
 │   ├── v1.30/
-│   │   ├── README.md           ← download instructions (see this file)
+│   │   ├── README.md           ← download instructions
 │   │   ├── Firmware.img        ← NOT in git (225 MB, licensed)
-│   │   ├── Loader.bin          ← NOT in git (licensed)
-│   │   └── data/               ← NOT in git (licensed game ROMs)
+│   │   ├── data/               ← NOT in git (licensed game ROMs, 815 files)
+│   │   └── squashfs-root/      ← NOT in git (extracted rootfs — `make firmware-extract-rootfs`)
 │   ├── custom/
-│   │   ├── README.md           SD card hook implementation (inspired by Brad_from_the_80s)
-│   │   ├── scripts/            our hook scripts (committed)
-│   │   ├── patches/            rootfs injection docs
+│   │   ├── scripts/            SD card hook scripts (mount, startup, games.ini gen)
+│   │   ├── patches/            confirmed init injection point: /etc/init.d/S48sdcard_hook
 │   │   └── sdcard/             SD card template files
-│   └── build/                  build artifacts (gitignored)
+│   ├── build/                  firmware build outputs (gitignored)
+│   └── kernel-src/             ← NOT in git; clone Rockchip 4.4 BSP here for USB modules
 ├── pcuae/
-│   └── README.md               ← download instructions (see this file)
+│   └── README.md               ← download + extraction instructions (needs unrar, not 7z)
 ├── scripts/
-│   ├── setup-local.sh          macOS host tool installer
-│   ├── start-display.sh        display container entrypoint
-│   └── docker-test.sh          container tool verification
-├── src/                        custom game and tool source code
+│   ├── README.md               script index — use `make help` instead of calling these directly
+│   ├── setup.sh                one-time developer setup (host tools + containers + checks)
+│   ├── display-start.sh        stop → start display container, print VNC password
+│   ├── display-stop.sh         stop display container
+│   ├── display-rebuild.sh      no-cache rebuild + start (use after Dockerfile changes)
+│   ├── display-shell.sh        second terminal in running display container
+│   └── dev-shell.sh            headless dev container shell
+├── src/
+│   ├── hero-smash/             reference libretro core (C, 1280×720 RGB565, two-player)
+│   └── terminal/               yaft framebuffer terminal (ARMv7, for the physical device)
 └── tools/
-    ├── ext2_reader.py          pure-Python ext2 reader (our tool)
-    └── README.md               ← download instructions for AGSPGameManager
+    ├── ext2_reader.py          pure-Python ext2 reader
+    └── README.md               ← AGSPGameManager download instructions
 ```
 
 ---
 
-## Dev containers
+## Containers
 
-| Container | Use for | Display? | ARMv7 binaries? |
-|---|---|---|---|
-| `agsp-dev` | cross-compile, build ROMs, firmware analysis | no | yes (native on arm64 kernel) |
-| `agsp-dev-display` | test games visually, run Stella/RetroArch, check SDL2 output | noVNC on :6080 | yes |
+| Container | Image | Use for |
+|---|---|---|
+| Dev | `agsp-dev` | Cross-compile, firmware analysis, ROM building — headless |
+| Display | `agsp-dev-display` | Test games visually — Xvfb + noVNC + Stella + RetroArch |
 
-**Key fact:** Docker Desktop on Apple Silicon runs a native arm64 Linux kernel that supports AArch32 compat mode. Cross-compiled ARMv7 binaries run directly in the container — no QEMU needed.
+**ARM32 on arm64:** Docker Desktop on Apple Silicon runs a native arm64 Linux kernel that supports AArch32 compat mode. Cross-compiled ARMv7 binaries run directly — no QEMU.
 
-See `docs/container-guide.md` for details.
+### Display container
+
+```bash
+bash scripts/display-start.sh   # start (builds image if needed)
+bash scripts/display-stop.sh    # stop
+bash scripts/display-rebuild.sh # no-cache rebuild + start (after Dockerfile.display changes)
+bash scripts/display-shell.sh   # second terminal in a running container
+make cores-populate              # copy arm64 cores from image to cores/arm64/
+```
+
+Connect:
+- Browser (no password): http://localhost:6080/vnc.html
+- TigerVNC (`make install-vnc`): `localhost:5900` — password shown in startup banner
+
+In VNC: `stella`, `retroarch`, `agsp-launch` (auto-picks core by extension). **Do not use RetroArch's Scan Directory** — it segfaults in this version. Launch games directly with `agsp-launch` or `retroarch -L core.so rom`.
+
+See `docs/display-cheatsheet.md` for controller mappings, clipboard, and troubleshooting.
 
 ---
 
 ## Firmware
 
-### Emulator stack (stock)
+### Confirmed init sequence (from rootfs analysis)
+
+```
+BusyBox init → /etc/inittab → rcS runs all S??* →
+  S48sdcard_hook  ← our injection point (slot confirmed free)
+  S49launcher     ← /usr/bin/ffplay logo.mp4 && /usr/bin/game
+  S50dropbear     ← SSH server already in firmware (needs network module)
+```
+
+### Emulator stack
 
 | game_type | System | Core |
 |---|---|---|
@@ -104,94 +140,106 @@ See `docs/container-guide.md` for details.
 | 4 | GB/GBC/GBA | mgba |
 | 5 | Atari 2600 | stella2014 |
 | 6 | Atari 7800 | prosystem |
-| 9/10/11 | Arcade | "Jungle" MAME 2014/2003/2016 (2003 works reliably) |
-| 12 | Atari 5200 | atari800 (Altirra BIOS) |
-| 13 | Jaguar | virtualjaguar |
-| 15 | Atari 2600 paddle | standalone Stella |
-| 16 | PC Engine/TG-16 | mednafen |
+| 9/10/11 | Arcade | Jungle2014/2003/2016 (MAME forks; 2003 works reliably) |
+| 12 | Atari 5200 | a5200 |
+| 14 | Jaguar | virtualjaguar |
+| 15 | Atari 2600 paddle | standalone Stella (`/usr/bin/stella`) |
+| 16 | PC Engine/TG-16 | mednafen_pce_fast |
+| 17 | Commodore PET | vice_xpet |
 
-### Firmware versions
+### Games database (confirmed schema)
 
-| Version | Source | Notes |
-|---|---|---|
-| 1.20 | My Arcade (factory) | Minimal SD support |
-| 1.30 | My Arcade, 2024 | SD subfolders, .pce, paddle support |
-| 1.30c | Brad_from_the_80s, Feb 2024 | Adds startup.sh SD hook; forum-only binary |
-| Firmware_modified.img | Mr_T, June 2025 | 1.30c + menu mods + core updates |
+`/usr/local/share/minigui/res/db/games.db` — table `tbl_game`:  
+ROM path = `{timer}/{game}{suffix}` (e.g. `/data/Games/Atari_Games/Atari 2600/Adventure.a26`)
 
-### Our custom firmware
+### Custom firmware
 
-Inspired by Brad_from_the_80s's 1.30c work, this project implements the same SD card hook design from scratch (`firmware/custom/`). No forum account needed. See `docs/firmware-custom-build.md`.
-
-### Flashing on Linux/macOS
+Inspired by Brad_from_the_80s's 1.30c work, implemented independently from documentation. The init hook (`S48sdcard_hook`) mounts an exFAT SD card, copies `/data` on first boot, and runs `/sdcard/agsp/startup.sh`.
 
 ```bash
-# Enter MaskROM: hold rear button while connecting USB-C
+make firmware-extract-rootfs    # dd + unsquashfs → firmware/v1.30/squashfs-root/
+make firmware-analyze-init      # confirm S48 injection point
+make firmware-build-custom      # inject hook, repack, size-check → firmware/build/Firmware-custom.img
+make firmware-flash-custom      # rkdeveloptool (device in MaskROM mode)
+```
+
+See `docs/firmware-custom-build.md`.
+
+### Flashing
+
+```bash
+# MaskROM: hold rear button, then plug USB-C into Mac
 rkdeveloptool ld                                       # confirm device found
-rkdeveloptool ppt                                      # read partition table
 rkdeveloptool rl 0 <total_sectors> flash-backup.bin   # BACKUP FIRST
 rkdeveloptool wl 0 firmware/v1.30/Firmware.img        # write firmware
 ```
+
+### Rootfs space
+
+The rootfs partition is exactly full (74 MB). `make firmware-build-custom` enforces a size check. Up to ~9 MB can be recovered by removing unused files — see `docs/rootfs-space.md`.
 
 ---
 
 ## Game development
 
-A spare `game_type` ID in `start_local_sd.sh` can launch any ARMv7 Linux binary or libretro core.
+Libretro cores are the recommended approach: write a C `.so` that implements `retro_run()` / `video_cb()` / `input_cb()`. RetroArch handles the DRM/KMS display pipeline — your core provides pixel data at 1280×720 RGB565 and RetroArch puts it on screen.
+
+**Reference implementation:** `src/hero-smash/` — a complete two-player libretro core with software rendering, drunk-movement mechanics, and games.ini integration notes.
 
 | Approach | Toolchain | Output |
 |---|---|---|
-| Retro ROM (2600) | batari Basic + dasm (Docker) | .a26 — runs in Stella, stella2014 core |
-| Retro ROM (7800) | 7800basic + dasm (Docker) | .a78 — runs in prosystem core |
-| 5200 / Atari 8-bit | cc65 (Docker) | .a52 — runs in atari800 core |
-| Libretro core (recommended) | C/Rust in Docker → cross-compile armhf | .so — RetroArch handles video/audio/input |
-| Native binary | C/Rust/SDL2 in Docker → cross-compile armhf | ELF — full control, handle everything |
+| Libretro core (recommended) | C in dev container → `arm-linux-gnueabihf-gcc -shared` | `.so` via `start_local_sd.sh` |
+| Atari 2600 ROM | batari Basic + dasm | `.a26` — stella2014 core |
+| Atari 7800 ROM | 7800basic + dasm | `.a78` — prosystem core |
+| Atari 5200 / 8-bit | cc65 | `.a52` — a5200 core |
+| Native SDL2 binary | C/Rust → cross-compile armhf | ELF — full control |
 
-### Key constraints
+### Constraints
 
-- **glibc:** Firmware built with Linaro GCC 6.3.1 / glibc ~2.23. Pin with `cargo zigbuild --target armv7-unknown-linux-gnueabihf.2.24`
-- **Graphics:** Mali-400 GLES2 driver unconfirmed. Plan on software-rendered 2D via `/dev/fb0`
-- **Memory:** Budget < 200 MB (frontend may stay resident)
-- **Network:** No working setup confirmed yet — kernel driver is the missing piece (see `docs/modding-guide.md`)
+- **Display:** 1280×720 max via DRM/KMS. RetroArch renders for you if using the libretro API.
+- **glibc:** firmware built with Linaro GCC 6.3.1 / glibc ~2.23. For Rust: `cargo zigbuild --target armv7-unknown-linux-gnueabihf.2.24`
+- **Memory:** budget well under 200 MB (frontend stays resident)
+- **Audio:** SDL2 2.0.7 with ALSA. Mute in the display container (`SDL_AUDIODRIVER=dummy`).
+- **Network:** USB Ethernet needs `r8152.ko` or similar built for Linux 4.4.194. See `docs/usb-and-networking.md`.
 
 ### Makefile targets
 
 ```bash
-make rom-2600 SRC=src/mygame/game.bas   # batari Basic → .a26
-make rom-7800 SRC=src/mygame/game.bas   # 7800basic → .a78
-make cross-c SRC=src/main.c OUT=main.elf # C → ARMv7 ELF
-make cross-rust                          # Rust src/ → ARMv7 (glibc 2.24)
-make test-armv7 SRC=./firmware/build/mygame.elf  # run ARMv7 binary in container
+make shell                                    # dev container
+make cross-c SRC=src/game.c OUT=game.elf     # C → ARMv7 ELF
+make cross-rust                               # Rust src/ → ARMv7 (glibc 2.24)
+make rom-2600 SRC=src/game.bas               # batari Basic → .a26
+make rom-7800 SRC=src/game.bas               # 7800basic → .a78
+make test-armv7 SRC=./game.elf               # run ARMv7 binary in container (no QEMU)
 ```
 
 ---
 
 ## macOS vs Windows
 
-**Everything in our workflow runs on macOS.** Windows is only needed for three optional third-party tools:
+Everything in this workflow runs on macOS. Windows is only needed for three optional tools:
 
-| Tool | Purpose | macOS workaround |
-|---|---|---|
-| GSP Games Manager (.exe) | Edit games.db via GUI | `sqlite3` CLI directly |
-| PCUAE installer (.exe) | Install PCUAE to SD/USB | `7z x` extraction + manual copy |
-| AGSP Scraper (Windows binary) | Fetch and resize box art | Build from source: `cargo tauri build` |
+| Tool | macOS workaround |
+|---|---|
+| GSP Games Manager (.exe) | `sqlite3` CLI directly |
+| PCUAE installer (.exe) | `unrar x -y pcuae/*.exe dest/` (needs `unrar` from RARLAB, not p7zip — it's RAR5) |
+| AGSP Scraper (Windows binary) | `cargo tauri build` from source |
 
-See `docs/windows-vs-macos.md` for details and SQL examples.
+See `docs/windows-vs-macos.md`.
 
 ---
 
-## Recommended first steps
+## First steps
 
-- [ ] Run `bash scripts/setup-local.sh` (native arm64 Homebrew, rkdeveloptool, Stella, RetroArch)
-- [ ] `make build && make test` — verify dev container tools
-- [ ] `make build-display && make display` — verify noVNC at http://localhost:6080/vnc.html
-- [ ] Download official 1.30 firmware → `firmware/v1.30/` (see `firmware/v1.30/README.md`)
-- [ ] `make firmware-info` — read partition table from Firmware.img
-- [ ] `make firmware-extract-rootfs` — unsquashfs the rootfs
-- [ ] `make firmware-analyze-init` — find the init injection point
-- [ ] Back up flash: `rkdeveloptool rl 0 <sectors> flash-backup.bin`
-- [ ] Solder UART header — enables U-Boot access and kernel log
-- [ ] Build a 2600 game: `make rom-2600 SRC=src/hello-2600/game.bas`
+```bash
+bash scripts/setup.sh                   # one-time: host tools + containers + checks
+bash scripts/display-start.sh          # start VNC display (password shown at startup)
+# Download firmware → firmware/v1.30/Firmware.img (see firmware/v1.30/README.md)
+make firmware-info                      # read partition table
+make firmware-extract-rootfs            # unpack rootfs
+# Back up device flash before anything else:
+# rkdeveloptool rl 0 <sectors> firmware/build/original-backup.bin
+```
 
 ---
 
@@ -199,9 +247,9 @@ See `docs/windows-vs-macos.md` for details and SQL examples.
 
 - [AtariAge: Custom firmware thread](https://forums.atariage.com/topic/361263-custom-firmware-for-atari-gamestation-pro/)
 - [My Arcade firmware 1.30](https://myarcade.com/pages/atari-gamestation-firmware-upgrade-to-v-1-3-only)
-- [TCRF: Atari Gamestation Pro](https://tcrf.net/Atari_Gamestation_Pro)
-- [4096kb teardown](https://4096kb.gay/posts/myarcadedoom)
+- [4096kb.gay: DOOM port / teardown](https://4096kb.gay/posts/myarcadedoom)
+- [TCRF analysis](https://tcrf.net/Atari_Gamestation_Pro)
 - [PCUAE AGSP Edition](https://projectcarouselusb.eu/pcuae-agsp-edition/)
-- [AGSP Scraper source](https://github.com/devintyler/ags-scraper)
 - [Atari Dev Studio](https://github.com/chunkypixel/atari-dev-studio)
-- [Rockchip rkdeveloptool](https://opensource.rock-chips.com/wiki_Rkdeveloptool)
+- [libretro core development](https://docs.libretro.com/development/cores/developing-cores/)
+- Full reference list: `docs/references.md`
