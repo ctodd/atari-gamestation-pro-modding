@@ -9,6 +9,15 @@
 log/
 *.log
 
+# ── Extracted installer contents (reproduced by running scripts/extract-pcuae.sh) ──
+pcuae/extracted/
+tools/AGSPGameManager070/
+
+# ── Terminal app — build artifacts and cloned source ─────────────────────────
+src/terminal/yaft-src/     # cloned by make terminal, not committed
+src/terminal/yaft          # compiled binary, not committed
+src/terminal/mkfont_bdf
+
 # ── Build artifacts ───────────────────────────────────────────────────────────
 *.elf
 *.so

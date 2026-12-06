@@ -22,6 +22,7 @@ _run = $(COMPOSE) run --rm dev sh -c
         firmware-extract-boot firmware-extract-rootfs \
         firmware-analyze-init firmware-build-custom firmware-flash-custom \
         rom-2600 rom-7800 cross-c cross-rust \
+        terminal \
         test-armv7 \
         help
 
@@ -109,6 +110,13 @@ firmware-flash-custom: ## Flash firmware/build/Firmware-custom.img to device via
 	@echo "WARNING: This will OVERWRITE the device firmware. Have you backed up? [Ctrl-C to abort]"
 	@sleep 5
 	rkdeveloptool wl 0 firmware/build/Firmware-custom.img
+
+# ── On-device terminal (yaft) ─────────────────────────────────────────────────
+terminal: ## Cross-compile yaft (framebuffer terminal) for ARMv7
+	$(_run) "make -C /workspace/src/terminal"
+	@echo "Built: src/terminal/yaft (ARMv7 ELF, links only libc.so.6)"
+	@echo "Deploy: make -C src/terminal deploy"
+	@echo "On device: add game_type 99 → /sdcard/agsp/run_terminal.sh in start_local_sd.sh"
 
 # ── 2600 development ──────────────────────────────────────────────────────────
 # batari Basic project layout:
