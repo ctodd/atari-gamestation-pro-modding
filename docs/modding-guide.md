@@ -281,7 +281,7 @@ On 1.30c you can interrupt U-Boot over UART. If that U-Boot build has `mmc` and 
 
 ## Building a custom firmware
 
-Follow Brad's model: make one small change to flash (a boot hook, serial, overlayfs) and keep everything else on the SD card.
+Make one small change to flash (a boot hook, serial, overlayfs) and keep everything else on the SD card. Brad_from_the_80s showed this design works on the AGSP.
 
 ### Pipeline
 

@@ -1,6 +1,8 @@
 # Custom firmware: clean-room SD card hook for the Atari Gamestation Pro
 
-This directory contains a clean-room recreation of the SD card boot hook from
+This directory implements the SD card boot hook for the AGSP.
+
+**Credit:** Brad_from_the_80s (AtariAge) demonstrated this approach in 2024 with his 1.30c firmware: mounting `/data` from an exFAT SD card and running a `startup.sh` hook at every boot. His work showed what was possible. This implementation is written independently from the documentation and community analysis in `docs/` — no code was copied from Brad's binary.
 Brad_from_the_80s' 1.30c firmware, built entirely from documentation and
 reverse-engineering of the official 1.30 firmware. No binary from Brad's
 release is used or referenced.

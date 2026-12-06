@@ -33,14 +33,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     x11-xserver-utils \
   && rm -rf /var/lib/apt/lists/*
 
-# ── 2. Atari emulators ────────────────────────────────────────────────────────
-# Stella  — cycle-accurate Atari 2600 emulator; use to test .a26 ROMs built in
-#            this workspace without needing real hardware.
-# RetroArch — libretro frontend; load custom .so cores built by this project.
+# ── 2. Atari emulators + libretro cores ──────────────────────────────────────
+# Stella    — cycle-accurate Atari 2600 emulator; test .a26 ROMs directly.
+# RetroArch — libretro frontend; load custom .so cores built in this project.
+# Cores     — stella2014 and prosystem (Atari 7800) match the exact cores
+#             the AGSP device uses, downloaded from the libretro nightly buildbot.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     stella \
     retroarch \
-  && rm -rf /var/lib/apt/lists/*
+    unzip \
+  && rm -rf /var/lib/apt/lists/* \
+  && COREDIR=/usr/lib/aarch64-linux-gnu/libretro \
+  && mkdir -p "$COREDIR" \
+  && for core in stella2014 prosystem; do \
+       curl -sL "https://buildbot.libretro.com/nightly/linux/aarch64/latest/${core}_libretro.so.zip" \
+            -o /tmp/${core}.zip \
+       && unzip -o /tmp/${core}.zip -d "$COREDIR/" \
+       && rm /tmp/${core}.zip \
+       && echo "Installed: $COREDIR/${core}_libretro.so"; \
+     done
 
 # ── 3. ARMv7 / AArch32 runtime support ───────────────────────────────────────
 # The arm64 kernel already executes 32-bit ARM ELFs natively (AArch32 compat

@@ -1,10 +1,10 @@
 # Custom Firmware Build — Clean-Room Recreation of Brad's Approach
 
-## Background
+## Background and credit
 
-Brad's firmware (1.30c) is a patched copy of the official My Arcade 1.30 image, posted as a forum attachment on AtariAge. It adds an SD-card `startup.sh` hook that enables native-menu game additions, custom cores, and arbitrary shell scripting at boot. It is not open source: no source repository, no licence file, forum attachments only.
+Brad_from_the_80s (AtariAge, February 2024) demonstrated that the AGSP's init system can be extended via SD card to run a user-controlled shell script at every boot. His 1.30c firmware patched the official My Arcade 1.30 image to mount `/data` from an exFAT SD card and execute `/agsp/startup.sh`. It showed what the platform is capable of.
 
-This document describes our independent recreation of the same approach, implemented from documentation and community analysis. Our implementation lives in `firmware/custom/`. We start from the official 1.30 firmware, inject a minimal hook into the init system, and add no other modifications to the frontend, RetroArch, or game data.
+Brad's firmware is closed source: no repository, no licence file, forum attachments only. This project does not reproduce any of his code. The implementation in `firmware/custom/` was written independently from documentation, AtariAge forum analysis, and the PCUAE source scripts. The design is the same because the problem has one good solution — the credit for demonstrating that goes to Brad.
 
 ---
 
@@ -211,18 +211,20 @@ esac
 
 ---
 
-## Comparison with Brad's firmware
+## Comparison with Brad's 1.30c
 
-| Feature | Brad's 1.30c | Our recreation |
+Brad's binary and this project implement the same design — credit for demonstrating this approach goes to Brad_from_the_80s. This table is a reference for what each provides:
+
+| Feature | Brad's 1.30c | This project |
 |---|---|---|
-| Source | Forum binary (no repo) | Open source — this repository |
+| Source | Forum attachment (no repo) | Open source — this repository |
 | `mount_sd.ini` trigger | ✓ | ✓ |
 | `startup.sh` hook | ✓ | ✓ |
 | `games.ini` generation | ✓ (proprietary `ini2gamedb` binary) | ✓ (`sqlite3` + `awk` scripts) |
 | `dump_retro` flag | ✓ | ✓ |
 | `runme.sh` compatibility | ✓ | ✓ |
 | Base firmware | 1.30 (binary patch) | 1.30 (init injection only, no binary patch) |
-| Distribution | Forum attachment only | MIT / your choice |
+| Distribution | AtariAge forum attachment | MIT / your choice |
 
 ---
 

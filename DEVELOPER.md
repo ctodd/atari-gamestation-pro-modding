@@ -23,8 +23,8 @@ This guide takes you from zero to a working development environment for the Atar
 
 ```bash
 # Clone this repo
-git clone <repo-url> atari-game-station-pro
-cd atari-game-station-pro
+git clone https://github.com/ctodd/atari-gamestation-pro-modding
+cd atari-gamestation-pro-modding
 
 # Install host tools: Homebrew (arm64), rkdeveloptool, picocom,
 # Stella, RetroArch, unrar, Rust + ARMv7 target
@@ -146,7 +146,7 @@ VNC client: localhost:5900  (no password)
 
 ## 7. Firmware modification workflow
 
-This is the path to custom firmware — an open-source recreation of Brad's 1.30c approach. Everything goes through the Makefile and runs inside the dev container.
+This is the path to custom firmware, taking an approach inspired by Brad_from_the_80s's 1.30c firmware. Everything goes through the Makefile and runs inside the dev container.
 
 ### 7.1 Back up the device (do this first, every time)
 

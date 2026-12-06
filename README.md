@@ -60,7 +60,7 @@ atari-game-station-pro/
 │   │   ├── Loader.bin          ← NOT in git (licensed)
 │   │   └── data/               ← NOT in git (licensed game ROMs)
 │   ├── custom/
-│   │   ├── README.md           clean-room recreation of Brad's approach
+│   │   ├── README.md           SD card hook implementation (inspired by Brad_from_the_80s)
 │   │   ├── scripts/            our hook scripts (committed)
 │   │   ├── patches/            rootfs injection docs
 │   │   └── sdcard/             SD card template files
@@ -121,16 +121,7 @@ See `docs/container-guide.md` for details.
 
 ### Our custom firmware
 
-We recreate Brad's approach from documentation (`firmware/custom/`). No forum account needed.
-
-```bash
-make firmware-extract-rootfs    # unpack official 1.30 rootfs
-make firmware-analyze-init      # find init injection point
-make firmware-build-custom      # inject hook, repack → firmware/build/Firmware-custom.img
-make firmware-flash-custom      # flash via rkdeveloptool (device in MaskROM mode)
-```
-
-See `docs/firmware-custom-build.md` for the full walkthrough.
+Inspired by Brad_from_the_80s's 1.30c work, this project implements the same SD card hook design from scratch (`firmware/custom/`). No forum account needed. See `docs/firmware-custom-build.md`.
 
 ### Flashing on Linux/macOS
 
