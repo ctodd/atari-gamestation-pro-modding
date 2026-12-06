@@ -138,9 +138,38 @@ Edit `~/.config/retroarch/retroarch.cfg` inside the container to change settings
 
 The container runs as root. `make display-safe` is the safer default for interactive VNC sessions where you're less likely to need write access to the firmware.
 
----
+## Copy/paste with the VNC clipboard
 
-## Troubleshooting
+noVNC 1.4.0 (installed in this image) has a proper bidirectional clipboard. The browser must be on `localhost` for the clipboard API to work.
+
+**Host → Container (paste into VNC session):**
+1. Copy text on your Mac normally (Cmd+C)
+2. Click the **clipboard icon** in the noVNC left sidebar
+3. The panel shows the text from your Mac's clipboard
+4. Click **"Send Clipboard"** (or it auto-syncs in some browsers)
+5. In the xterm, right-click → Paste, or press **Ctrl+Shift+V**
+
+**Container → Host (copy from VNC session):**
+1. Select text in the xterm as normal
+2. Click the **clipboard icon** in the noVNC sidebar
+3. The selected text appears there — copy it normally (Cmd+C)
+
+**Native VNC client (best experience):**
+Using a dedicated VNC app like Apple Screen Sharing or TigerVNC Viewer handles clipboard transparently without the sidebar. Connect to `localhost:5900`.
+
+**Command-line clipboard inside the container:**
+```bash
+# Copy to X11 clipboard from a command
+echo "some text" | xclip -selection clipboard
+
+# Paste from X11 clipboard
+xclip -selection clipboard -o
+
+# Type text to any focused window (useful for automation)
+xdotool type "text to type"
+```
+
+---
 
 | Problem | Fix |
 |---|---|

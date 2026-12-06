@@ -20,7 +20,8 @@ DISPLAY_NUM=":99"
 SCREEN_RES="1280x720x24"
 VNC_PORT=5900
 NOVNC_PORT=6080
-NOVNC_WEB="/usr/share/novnc"
+# Use the GitHub-sourced noVNC if available (better clipboard support), else fall back to apt version
+NOVNC_WEB="${NOVNC_DIR:-/usr/share/novnc}"
 
 # XDG dirs — RetroArch and other tools need these; without them you get
 # "XDG_RUNTIME_DIR not set" errors and xdg-screensaver failures.
@@ -112,6 +113,8 @@ x11vnc \
     -forever \
     -shared \
     -quiet \
+    -xkb \
+    -clipboard \
     -bg        # daemonises; PID tracked via pkill on exit
 
 # Give x11vnc a moment to bind its port

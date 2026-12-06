@@ -13,6 +13,12 @@ BOOT_SECTORS    := 9216
 ROOTFS_START    := 11264
 ROOTFS_SECTORS  := 151552
 
+# Safety: maximum allowed size for the custom rootfs squashfs image.
+# Partition is EXACTLY 77,594,624 bytes (151552 × 512). We reserve 100 KB
+# to stay clear of the boundary — squashfs blocks must not overflow into
+# the data partition starting at LBA 162816.
+ROOTFS_MAX_BYTES := 77491200
+
 # Helpers — run a command inside the container with the workspace mounted
 _run = $(COMPOSE) run --rm dev sh -c
 
@@ -109,9 +115,9 @@ firmware/build/:
 
 firmware-build-custom: firmware/v1.30/squashfs-root firmware/build/ ## Inject SD-card hook and repack rootfs → firmware/build/Firmware-custom.img
 	$(COMPOSE) run --rm dev sh -c 'set -e; \
-	  cp /workspace/firmware/custom/sdcard/mount_sd_hook.sh \
-	     /workspace/firmware/v1.30/squashfs-root/etc/init.d/sdcard_hook.sh; \
-	  chmod +x /workspace/firmware/v1.30/squashfs-root/etc/init.d/sdcard_hook.sh; \
+	  cp /workspace/firmware/custom/scripts/mount_sd_hook.sh \
+	     /workspace/firmware/v1.30/squashfs-root/etc/init.d/S48sdcard_hook; \
+	  chmod 755 /workspace/firmware/v1.30/squashfs-root/etc/init.d/S48sdcard_hook; \
 	  COMP=$$(unsquashfs -s /workspace/firmware/v1.30/rootfs.img 2>&1 \
 	    | awk "/^Compression/{print \$$2; exit}"); \
 	  COMP=$${COMP:-gzip}; \
@@ -120,6 +126,19 @@ firmware-build-custom: firmware/v1.30/squashfs-root firmware/build/ ## Inject SD
 	  mksquashfs /workspace/firmware/v1.30/squashfs-root \
 	             /workspace/firmware/v1.30/rootfs-new.img \
 	             -comp $$COMP -noappend; \
+	  NEWSIZE=$$(stat -c %s /workspace/firmware/v1.30/rootfs-new.img); \
+	  MAXSIZE=$(ROOTFS_MAX_BYTES); \
+	  echo "New rootfs size: $$NEWSIZE bytes ($$(( NEWSIZE / 1048576 )) MB)"; \
+	  echo "Partition limit: $$MAXSIZE bytes ($$(( MAXSIZE / 1048576 )) MB)"; \
+	  if [ $$NEWSIZE -gt $$MAXSIZE ]; then \
+	    echo ""; \
+	    echo "ERROR: rootfs is $$(( NEWSIZE - MAXSIZE )) bytes over the partition limit!"; \
+	    echo "       The data partition would be corrupted if this were flashed."; \
+	    echo "       Reduce the size of changes to the squashfs-root and try again."; \
+	    echo "       Tip: check for large files added to squashfs-root/"; \
+	    exit 1; \
+	  fi; \
+	  echo "Size check OK — $$NEWSIZE / $$MAXSIZE bytes ($$(( (MAXSIZE - NEWSIZE) / 1024 )) KB headroom)"; \
 	  cp /workspace/$(FW_IMG) /workspace/firmware/build/Firmware-custom.img; \
 	  echo "Splicing new rootfs at LBA $(ROOTFS_START) into Firmware-custom.img..."; \
 	  dd if=/workspace/firmware/v1.30/rootfs-new.img \

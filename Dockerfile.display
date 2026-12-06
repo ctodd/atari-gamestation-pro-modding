@@ -26,16 +26,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openbox \
     # Terminal emulator (launchable from inside the VNC session)
     xterm \
-    # Web-based VNC client + WebSocket proxy
-    novnc \
-    python3-websockify \
-    # xsetroot — sets the desktop background colour (without this, VNC shows black)
+    # Clipboard support: xclip for X11 clipboard, xdotool for scripted paste
+    xclip \
+    xdotool \
+    # xsetroot — sets the desktop background colour
     x11-xserver-utils \
     # zenity — GTK file/message dialog used by agsp-launch game selector
     zenity \
     # xdg-utils — provides xdg-screensaver (suppresses RetroArch warning)
     xdg-utils \
+    # noVNC deps — websockify; noVNC itself is installed from GitHub below
+    python3-websockify \
+    git \
   && rm -rf /var/lib/apt/lists/*
+
+# Install noVNC from GitHub (v1.4.0) — the Ubuntu apt version is 1.0.0 which
+# has broken bidirectional clipboard. 1.4.0 has the proper Clipboard panel
+# that lets you paste FROM the host into the VNC session.
+RUN git clone --depth 1 --branch v1.4.0 \
+        https://github.com/novnc/noVNC /opt/novnc \
+    && ln -s /opt/novnc/vnc.html /opt/novnc/index.html
+ENV NOVNC_DIR=/opt/novnc
 
 # ── 2. Atari emulators + libretro cores ──────────────────────────────────────
 # Stella    — cycle-accurate Atari 2600 emulator; test .a26 ROMs directly.

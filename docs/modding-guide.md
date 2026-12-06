@@ -16,19 +16,7 @@ The Atari Gamestation Pro (AGSP) is a Rockchip RK3032 ARM Linux box running a ve
 
 ## Hardware
 
-The AGSP is a Rockchip RK3032 board with 256 MB of RAM, a squashfs Linux root and RetroArch as its only emulation engine.
-
-| Component | Finding | Confidence |
-| --- | --- | --- |
-| SoC | Rockchip RK3032, 2× Cortex-A7 (ARMv7) @ 1.0 GHz, Mali-400 MP1, NEON | High: boot log reads "Rockchip RK3032 Dongle"; MaskROM enumerates as RK3036 |
-| RAM | 256 MB DDR3 (Hynix H5TQ2G63FFR) | High |
-| Storage | About 256 MB SPI NAND (Winbond 25N02KV), Rockchip `rkflash` driver | Medium: one post claims a 32 MB NOR chip, too small for the 215 MB image |
-| OS | Linux 4.4.194 Rockchip BSP (Linaro GCC 6.3.1, Dec 2023), U-Boot, squashfs root, BusyBox ash, SDL2 2.0.7 | High: UART boot log |
-| Software developer | JungleTac Fuzhou; code resembles Arcade1Up firmware | Medium |
-| Ports | Rear: USB-C power and HDMI. Front: two USB-C (controllers, USB sticks via adapter). Side: microSD up to 128 GB | High |
-| Wireless | Two 2.4 GHz proprietary joysticks. No Wi-Fi or Bluetooth | High |
-| Debug | 3-pin UART header, 115200 baud; serial is disabled in the device tree, enable from U-Boot on 1.30c with `fdt set serial0 status okay` then `boot` | High |
-| Recovery | Hold the rear button at power-on for MaskROM; if U-Boot is broken, short SPI flash CLK to ground; reflash over USB-C | High |
+The AGSP is a Rockchip RK3032 board (2× Cortex-A7 @ 1.0 GHz, Mali-400 MP1), 256 MB DDR3, roughly 256 MB SPI NAND, running Linux 4.4.194 (Linaro GCC 6.3.1, Dec 2023) with a squashfs root, BusyBox ash, and SDL2 2.0.7. The rear button enters Rockchip MaskROM for recovery; a 3-pin UART header (115200 baud) gives U-Boot access and kernel logging once serial is enabled with `fdt set serial0 status okay`. For the full hardware specs table with confidence levels and source citations, see [hardware-and-roadmap.md § 1](hardware-and-roadmap.md#1-hardware-what-the-agsp-is-built-on).
 
 ### Emulator stack
 
@@ -50,12 +38,16 @@ Each game's `game_type` maps to a RetroArch core:
 
 The firmware update is a full Rockchip image. `Firmware.img` contains a `data.img` partition with the games and box art.
 
+Full emulator stack with citations: see [hardware-and-roadmap.md § 1](hardware-and-roadmap.md#1-hardware-what-the-agsp-is-built-on).
+
 ### Firmware versions
 
 - **1.20:** factory firmware. Minimal SD support, no subfolders.
 - **1.30 (My Arcade, 2024):** game instructions, menu navigation, arcade aspect fixes, stereo fix, SD subfolders, `.pce` support, paddle support via an `Atari 2600 Paddle` folder. Flashing is Windows-only officially; `rkdeveloptool` works on Linux.
 - **1.30c (Brad\_from\_the\_80s, Feb 13 2024):** community firmware with the SD hook.
 - **Firmware\_modified.img (Mr\_T, June 2025):** 1.30c with picture and menu mods plus core updates.
+
+Full version history with patch notes: see [hardware-and-roadmap.md § 1](hardware-and-roadmap.md#1-hardware-what-the-agsp-is-built-on).
 
 ## Relationship to THEC64, THEA500 and the 2600+
 
@@ -69,23 +61,11 @@ The AGSP shares a pattern with Retro Games Ltd's minis, not a chip: ARM Linux, a
 | Atari 2600+ / 7800+ | Atari + PLAION | Rockchip RK3128 | 256 MB / 256 MB flash | Rockchip MaskROM |
 | Atari Gamestation Pro | My Arcade (JungleTac) | Rockchip RK3032 | 256 MB / \~256 MB SPI NAND | Rockchip MaskROM |
 
-**Shared:** cheap ARM SoCs, vendor Linux 4.x BSPs with BusyBox, closed full-screen frontends (THECarousel; the AGSP's `/usr/bin/game` plus SQLite `games.db`), removable-storage loading, unpopulated UART headers.
-
-**Different:**
-
-- **Flashing tools:** Allwinner uses FEL and `sunxi-fel`; Rockchip uses MaskROM, `rkdeveloptool` and RKDevTool.
-- **Emulators:** Retro Games units use their own tuned emulators; the AGSP uses generic RetroArch cores, so adding systems is easier.
-- **Updates:** Retro Games units take signed USB updates; AGSP updates are raw Rockchip images, which is why modified images flash easily.
-
-**Why PCUAE could be ported:** PCUAE is mostly prebuilt ARM userland (VICE, Hatari, ZEsarUX, RetroArch) plus menus and shell scripts. It only needs a boot hook. Brad's `startup.sh` provides that hook on the AGSP, and the ARMv7 2600+ build could be reused.
+For the full analysis of shared architecture, what differs between toolchains, and why PCUAE could be ported, see [hardware-and-roadmap.md § 2](hardware-and-roadmap.md#2-relationship-to-thec64--thea500--the400-and-other-minis).
 
 ## Brad\_from\_the\_80s custom firmware (1.30c)
 
-1.30c is a patched copy of official 1.30 that moves `/data` to an exFAT SD card and runs a root shell script at boot. It is free but closed: forum attachments only, no repository, no licence file.
-
-**Author:** AtariAge member Brad\_from\_the\_80s, who released the same style of firmware for the AtGames Flashback 9/9 Gold, Flashback X, Flashback 50th Anniversary and Flashback 12.
-
-**Distribution:** posted Feb 13, 2024 in [AtariAge topic 361263](https://forums.atariage.com/topic/361263-custom-firmware-for-atari-gamestation-pro/) as `Firmware-c.img` (215.5 MB), `agsp.zip`, `game_type.txt`, `class_type.txt` and a CSV of `tbl_game`. Downloads passed 1,100. GenXGrownUp's YouTube tutorial (nQrVdZJ1d0M) links to the same thread.
+1.30c is a patched copy of official 1.30 that moves `/data` to an exFAT SD card and runs a root shell script at boot. It is free but closed: forum attachments only, no repository, no licence file. For distribution history, attribution details, and download links, see [hardware-and-roadmap.md § 3](hardware-and-roadmap.md#3-brad-from-the-80s-custom-firmware-130c).
 
 ### What it does
 
@@ -100,10 +80,7 @@ The UI and RetroArch are stock. A replacement UI was discussed but never release
 
 ### GPL and licensing
 
-- The device ships GPLv2 software (Linux, BusyBox), GPLv3 RetroArch, and GPLv2 cores. snes9x and Genesis Plus GX carry non-commercial licences, which libretro said in 2014 bars their use in commercial products.
-- My Arcade has not released source for any of its devices, per AtariAge users. A written GPL source request is legitimate.
-- Brad's image redistributes My Arcade's proprietary frontend and licensed game data. That, more than GPL, explains why it lives only as a forum attachment.
-- **Alternatives:** stay on stock 1.30 with SD folders, or build your own equivalent hook (see Building a custom firmware).
+The device ships GPLv2/v3 software (Linux, BusyBox, RetroArch) alongside cores with non-commercial licences (snes9x, Genesis Plus GX). My Arcade has not released source for any of its devices; a written GPL source request is legitimate and worth sending if you want the BSP. For the full licensing analysis and redistribution risk, see [hardware-and-roadmap.md § 3](hardware-and-roadmap.md#3-brad-from-the-80s-custom-firmware-130c).
 
 ## Customization and extension
 
@@ -186,24 +163,22 @@ The defensible sources are your own carts, the device's built-in licensed librar
 
 - **Dump your own carts:** INLretro or the open-source cart reader (OSCR) with Atari adapters. In the US, an archival copy of software you own is defensible; downloading a copy, even of a game you own, is not.
 - **Built-in library:** 138 Atari titles plus 63 bonus games (201 total). 1.30c copies them to your SD card.
-- **Atari Vault:** retired in Nov 2022; its unencrypted ROMs can be extracted (about 82 2600, 16 5200, 12 arcade), but EULA terms apply. Atari 50's ROMs are encrypted; extracting them may count as DRM circumvention under DMCA §1201. Avoid it.
 - **Homebrew:** many AtariAge homebrews are sold on cart or released free by their authors.
 - **Atari 2600+ ecosystem:** new licensed carts can be dumped with your own hardware.
-- **RetroMiniStore "Gamestation Pro Library" ($85):** a preloaded microSD with full Atari, Nintendo, Sega and MAME sets. Calling it "free downloadable content" doesn't make commercial ROMs free. Don't buy it; anything it does technically is a folder copy.
+
+For Atari Vault, Atari 50, and RetroMiniStore legal analysis, see [hardware-and-roadmap.md § 6](hardware-and-roadmap.md#6-finding-roms-legally).
 
 These notes are US-centric and not legal advice.
 
 ## PCUAE and the mod paradigm
 
-PCUAE flashes nothing: it runs from SD or USB through the 1.30c `startup.sh` hook, and pulling the card returns the AGSP to stock.
+PCUAE flashes nothing: it runs from SD or USB through the 1.30c `startup.sh` hook, and pulling the card returns the AGSP to stock. For version history, download sizes, and antivirus notes, see [hardware-and-roadmap.md § 7](hardware-and-roadmap.md#7-pcuae-on-the-agsp-and-the-overall-mod-paradigm).
 
 **What it is:** Project Carousel USB Adventure Edition, by spannernick (Spanner) and Wizart. A boot menu plus "modes": C64/VICE, Amiga, Atari ST, DOS, SNES, Sega, PSX, ZX Spectrum, RetroArch and Atari 8-bit, with a `START-MY-OWN-GAME` drop folder and a themed AGSP menu. No KODI mode is confirmed on the AGSP.
 
-**Versions:** AGSP support arrived in v4.4–4.5 (2024). The site lists v6.1.0 AGSP Edition (2 GB) and SD boot files (166 MB); [GitHub](https://github.com/CommodoreOS/PCUAE/releases) shows v7.0.0 with an AGSP extension pack (1.66 GB, July 2026).
-
 **Install:**
 
-1. Install PCUAE AGSP Edition to a USB stick or SD card with the Windows setup `.exe`. Verify SHA-256 hashes and run it in a VM; it trips antivirus warnings.
+1. Install PCUAE AGSP Edition to a USB stick or SD card with the Windows setup `.exe`.
 2. Run `agsp-boot-files-for-on-the-sdcard-setup.exe` targeting an exFAT microSD. This always goes on the SD card.
 3. Boot with the card (and USB stick, via USB-C adapter) inserted, then choose Storage or SD Card.
 
@@ -301,22 +276,11 @@ Make one small change to flash (a boot hook, serial, overlayfs) and keep everyth
 
 ## Recommended path
 
-- [ ] Back up the full flash with `rkdeveloptool` and keep the official 1.30 image
-- [ ] Solder the UART header and confirm the U-Boot serial trick
-- [ ] Flash 1.30c and keep `/agsp` and `games.ini` under git on a PC
-- [ ] Run the diagnostics: `/proc/modules`, `/proc/config.gz`, `uname -a`, `/sys/class/udc`
-- [ ] Choose a networking route: built-in driver, module from SD, USB gadget, or new kernel
-- [ ] Build one game as a libretro core, tested in desktop RetroArch, then on the device via a custom `game_type`
-- [ ] Try PCUAE on a second SD card
-- [ ] Send My Arcade a written GPL source request
+Full developer workflow and checklist: see [DEVELOPER.md § 10](../DEVELOPER.md#10-checklist).
 
 ## Caveats
 
-- Hardware details come from community teardowns and boot logs; the flash chip identity is disputed.
-- Whether AtariAge requires a free login for attachments was not verified.
-- PCUAE needing 1.30c is inferred from the author's description of the boot hook.
-- A usable GPU driver, USB gadget support, module support and U-Boot SD loading are all unconfirmed on the AGSP until checked over UART.
-- PCUAE and community tools ship as Windows executables from forums; treat them as untrusted code.
+Hardware details are from community teardowns and boot logs, not vendor documentation; legal notes are US-centric and not legal advice. See [hardware-and-roadmap.md § Caveats](hardware-and-roadmap.md#caveats) for the full list.
 
 ## Sources
 
