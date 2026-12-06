@@ -62,6 +62,21 @@ The AGSP is a Rockchip RK3032 ARM Linux device running a MiniGUI/RetroArch front
 | `firmware/v1.30/squashfs-root/` | Extracted rootfs — do not commit, gitignored |
 | `cores/arm32-device/` | ARM32 libretro cores for the physical device |
 | `cores/arm64/` | arm64 libretro cores for the display container |
+| `src/hero-smash/` | Hero Smash — reference libretro core game (C, 1280×720, two-player) |
+
+## Game development
+
+Read `docs/game-dev-guide.md` before starting any game. It covers:
+- Libretro core development (C) — the approach used for all AGSP games
+- batari Basic (2600) and 7800basic ROM development
+- Build targets (`make hero-smash`, `make hero-smash-display`, etc.)
+- How to copy a built core to the display container for testing
+- games.ini integration for the native AGSP menu
+- Performance budget and checklist for the A7 CPU
+
+The working reference implementation is `src/hero-smash/hero_smash_libretro.c` — a complete two-player libretro core at 1280×720 RGB565 with flicker-free rendering, drunk-movement mechanics, software audio synthesis, and full games.ini deployment notes.
+
+For rendering-specific notes (flicker causes, RGB565 tradeoffs, drunk noise design, display pipeline), see `docs/hero-smash-dev-notes.md`.
 
 ## Container architecture
 

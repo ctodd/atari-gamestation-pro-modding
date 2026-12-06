@@ -164,6 +164,20 @@ firmware-flash-custom: ## Flash firmware/build/Firmware-custom.img to device via
 	@sleep 5
 	rkdeveloptool wl 0 firmware/build/Firmware-custom.img
 
+# ── Hero Smash (libretro core) ───────────────────────────────────────────────
+
+hero-smash: ## Cross-compile Hero Smash libretro core for ARMv7 device
+	$(_run) "make -C /workspace/src/hero-smash"
+
+hero-smash-display: ## Build Hero Smash libretro core for the display container (arm64)
+	$(_run) "make -C /workspace/src/hero-smash display"
+
+hero-smash-deploy: hero-smash-display ## Build arm64 core and copy into display container cores path
+	$(_run) "make -C /workspace/src/hero-smash deploy-display"
+
+hero-smash-clean: ## Clean Hero Smash build artifacts
+	$(_run) "make -C /workspace/src/hero-smash clean"
+
 # ── On-device terminal (yaft) ─────────────────────────────────────────────────
 terminal: ## Cross-compile yaft (framebuffer terminal) for ARMv7
 	$(_run) "make -C /workspace/src/terminal"

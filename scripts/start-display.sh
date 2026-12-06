@@ -71,10 +71,10 @@ audio_mute_enable = "true"
 audio_sync = "true"
 
 # Flicker reduction: threaded video decouples rendering from the game loop.
-# Triple buffering gives x11vnc more complete frames to capture.
-# Bilinear smoothing improves perceived image quality over VNC.
+# Double buffering (not triple) is less likely to cause SDL2 render deadlocks
+# in an Xvfb environment.
 video_threaded = "true"
-video_max_swapchain_images = "3"
+video_max_swapchain_images = "2"
 video_smooth = "true"
 
 # Key bindings
@@ -85,6 +85,14 @@ input_exit_emulator = "escape"
 # Unbind the fast-forward toggle so Space reaches the game core unchanged.
 input_toggle_fast_forward = "nul"
 input_hold_fast_forward = "nul"
+
+# Disable scanner and online updater.
+# RetroArch 1.7.3's scanner segfaults on many file types and hangs without
+# error on unknown ROM directories. Launch games directly instead:
+#   retroarch -L /path/to/core.so /path/to/game.rom
+#   agsp-launch   (auto-selects core by file extension)
+menu_show_online_updater = "false"
+menu_show_core_updater = "false"
 EOF
     mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
 fi

@@ -30,11 +30,28 @@ After `docker stop` the container is gone. `make display` creates a fresh one. T
 
 ## Run games in VNC
 
-> **Audio:** the container has no audio hardware. Games run silently. `SDL_AUDIODRIVER=dummy` and `audio_driver = "null"` are set automatically — no ALSA errors, correct game speed (60 fps cap).
+> **Audio:** the container has no audio hardware. Games run silently. `SDL_AUDIODRIVER=dummy` and `audio_driver = "sdl2"` are set automatically — no ALSA errors, correct game speed (core's native rate).
+
+> **RetroArch scanner:** do not use "Scan Directory" or "Scan File" in the RGUI menu. RetroArch 1.7.3 segfaults or hangs without error when scanning. Launch games directly instead.
 
 ```bash
-# 2600 — Stella file browser (pick any .a26)
+# 2600 — Stella (opens in games directory by default)
 stella
+
+# Launch any game with the correct core auto-selected by extension
+agsp-launch
+
+# 2600 — RetroArch direct launch (bypasses scanner entirely)
+retroarch -L /workspace/cores/arm64/stella2014_libretro.so \
+  firmware/v1.30/data/Games/Atari_Games/Atari\ 2600/Adventure.a26
+
+# 7800 — RetroArch direct launch
+retroarch -L /workspace/cores/arm64/prosystem_libretro.so \
+  firmware/v1.30/data/Games/Atari_Games/Atari\ 7800/Asteroids.a78
+
+# Open RetroArch menu (use Load Content → navigate to ROM manually — do NOT use Scan)
+retroarch
+```
 
 # 2600 — launch a specific ROM in Stella
 stella firmware/v1.30/data/Games/Atari_Games/Atari\ 2600/Adventure.a26
@@ -235,9 +252,11 @@ Openbox has no taskbar — windows that scroll off screen are still there. Drag 
 | RetroArch can't find core | Copy core to `/workspace/cores/arm64/` or install via Online Updater |
 | `Container already running` | `docker rm -f agsp-display` then `make display` |
 | `x11vnc: unrecognized option -clipboard` | Old image. Run `make rebuild-display` then `make display`. |
-| Games run too fast | `SDL_AUDIODRIVER` not set. Open a fresh terminal: `echo $SDL_AUDIODRIVER` should print `dummy`. If blank, run `make rebuild-display` — the Docker ENV fix requires a rebuild. |
-| Pasting in xterm — bell sound | `Cmd+V` sends terminal escape `^V`. Enable TigerVNC bidirectional clipboard in Preferences, then `Cmd+V` is intercepted by TigerVNC before reaching xterm. |
+| Games run too fast | `SDL_AUDIODRIVER` not set. Open a fresh terminal: `echo $SDL_AUDIODRIVER` should print `dummy`. If blank, run `make rebuild-display`. |
+| RetroArch segfaults or hangs silently | Do not use Scan Directory / Scan File in the RGUI menu — RetroArch 1.7.3 segfaults on this path. Launch games with `retroarch -L core.so rom` or `agsp-launch` instead. |
+| RetroArch appears frozen | Press **Escape** to exit. If unresponsive: open a new terminal and run `pkill retroarch`. |
+| Pasting in xterm — bell sound | `Cmd+V` sends terminal escape `^V`. Enable TigerVNC bidirectional clipboard in Preferences first. |
 | Typing produces beeps, nothing appears | Keyboard focus is on the openbox desktop. Right-click desktop → New Terminal. |
-| xterm overflows display | Old geometry (190×50). Right-click desktop → New Terminal opens a correctly sized one (150×38). |
+| xterm overflows display | Old geometry (190×50). Right-click desktop → New Terminal opens the correct size (150×38). |
 | No right-click menu on desktop | Old image without openbox menu.xml. Run `make rebuild-display`. |
 | Cores lost after restart | Use `/workspace/cores/arm64/` — host-persisted. Cores in `~/.config/retroarch/cores/` are lost on container removal. |
