@@ -22,9 +22,8 @@ ROOTFS_MAX_BYTES := 77491200
 # Helpers — run a command inside the container with the workspace mounted
 _run = $(COMPOSE) run --rm dev sh -c
 
-.PHONY: build rebuild setup install-vnc shell run test \
-        build-display rebuild-display display display-safe \
-        shell-safe shell-analyze \
+.PHONY: build rebuild setup install-vnc shell shell-safe shell-analyze run test \
+        build-display rebuild-display display display-stop display-safe display-shell \
         firmware-info \
         firmware-extract-boot firmware-extract-rootfs \
         firmware-analyze-init firmware-build-custom firmware-flash-custom \
@@ -51,10 +50,16 @@ install-vnc: ## Install TigerVNC Viewer via Homebrew (best clipboard support on 
 	@echo "Connect to: localhost:5900 — password shown in 'make display' output"
 	@echo "In xterm: Shift+Insert pastes clipboard content"
 
-shell: ## Open an interactive shell in the container
-	$(COMPOSE) run --rm dev
+shell: ## Open a dev shell (cross-compiler, firmware tools, Rust — no display)
+	bash scripts/dev-shell.sh
 
-run: ## Run a command in the container  (CMD="..." required)
+shell-safe: ## Dev shell with firmware/ pcuae/ tools/ read-only
+	bash scripts/dev-shell.sh --safe
+
+shell-analyze: ## Dev shell with entire workspace read-only  (inspection only)
+	bash scripts/dev-shell.sh --analyze
+
+run: ## Run a command in the dev container  (CMD="..." required)
 	$(_run) "$(CMD)"
 
 test: ## Verify all tools are installed and working
@@ -66,30 +71,19 @@ build-display: build ## Build the display container (extends dev, adds VNC + emu
 	docker build -t agsp-dev-display -f Dockerfile.display .
 
 rebuild-display: ## Rebuild the display container from scratch (bypasses cache; use after script changes)
-	docker build --no-cache -t agsp-dev-display -f Dockerfile.display .
+	bash scripts/display-rebuild.sh
 
-display: build-display ## Start display container  (VNC: :5900, noVNC: http://localhost:6080/vnc.html)
-	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display
+display: ## Start the display container  →  http://localhost:6080/vnc.html
+	bash scripts/display-start.sh
 
-display-safe: build-display ## Start display container with firmware/pcuae/tools read-only (safer default for interactive VNC)
+display-stop: ## Stop the display container
+	bash scripts/display-stop.sh
+
+display-safe: build-display ## Start display container with firmware/pcuae/tools read-only
 	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display-safe
 
-shell-safe: ## Dev shell with firmware/ pcuae/ tools/ read-only  (protects downloaded assets)
-	docker run --rm -it \
-	  -v "$(PWD)/src:/workspace/src" \
-	  -v "$(PWD)/firmware:/workspace/firmware:ro" \
-	  -v "$(PWD)/pcuae:/workspace/pcuae:ro" \
-	  -v "$(PWD)/tools:/workspace/tools:ro" \
-	  -v "$(PWD)/docs:/workspace/docs" \
-	  -v "$(PWD)/firmware/build:/workspace/firmware/build" \
-	  -w /workspace \
-	  agsp-dev
-
-shell-analyze: ## Dev shell with entire workspace read-only  (pure inspection, nothing can be modified)
-	docker run --rm -it \
-	  -v "$(PWD):/workspace:ro" \
-	  -w /workspace \
-	  agsp-dev
+display-shell: ## Open a second terminal in the running display container
+	bash scripts/display-shell.sh
 
 # ── Firmware analysis ─────────────────────────────────────────────────────────
 
@@ -206,6 +200,6 @@ test-armv7: ## Run an ARMv7 binary directly in the dev container  (SRC=path/to/b
 # ── Help ──────────────────────────────────────────────────────────────────────
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} \
-	     /^[a-zA-Z0-9/_-]+:.*?##/ { printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2 } \
-	     /^# ──/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) }' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make <target>\n"} \
+	     /^[a-z]/ && /.*:.*##/ { printf "  %-28s %s\n", $$1, $$2 } \
+	     /^# ──/ { printf "\n%s\n", substr($$0, 5) }' $(MAKEFILE_LIST)
