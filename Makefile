@@ -1,0 +1,152 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Atari Gamestation Pro — Development Makefile
+# Run `make` or `make help` to list available targets.
+# ─────────────────────────────────────────────────────────────────────────────
+
+IMAGE   := agsp-dev
+COMPOSE := docker compose
+
+# Firmware partition offsets (512 B sectors, from docs/firmware-findings.md)
+FW_IMG          := firmware/v1.30/Firmware.img
+BOOT_START      := 2048
+BOOT_SECTORS    := 9216
+ROOTFS_START    := 11264
+ROOTFS_SECTORS  := 151552
+
+# Helpers — run a command inside the container with the workspace mounted
+_run = $(COMPOSE) run --rm dev sh -c
+
+.PHONY: build rebuild shell run test \
+        build-display display \
+        firmware-info \
+        firmware-extract-boot firmware-extract-rootfs \
+        firmware-analyze-init firmware-build-custom firmware-flash-custom \
+        rom-2600 rom-7800 cross-c cross-rust \
+        test-armv7 \
+        help
+
+.DEFAULT_GOAL := help
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+
+build: ## Build the dev container
+	docker build -t $(IMAGE) .
+
+rebuild: ## Rebuild without cache
+	docker build --no-cache -t $(IMAGE) .
+
+shell: ## Open an interactive shell in the container
+	$(COMPOSE) run --rm dev
+
+run: ## Run a command in the container  (CMD="..." required)
+	$(_run) "$(CMD)"
+
+test: ## Verify all tools are installed and working
+	$(_run) "/workspace/scripts/docker-test.sh"
+
+# ── Display (dev + visual testing) ────────────────────────────────────────────
+
+build-display: build ## Build the display container (extends dev, adds VNC + emulators)
+	docker build -t agsp-dev-display -f Dockerfile.display .
+
+display: build-display ## Start display container  (VNC: :5900, noVNC: http://localhost:6080/vnc.html)
+	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display
+
+# ── Firmware analysis ─────────────────────────────────────────────────────────
+
+firmware-info: ## Print the firmware GPT partition table
+	$(_run) "gdisk -l /workspace/$(FW_IMG)"
+
+firmware/v1.30/boot.img: $(FW_IMG)
+	$(_run) "dd if=/workspace/$(FW_IMG) bs=512 skip=$(BOOT_START) count=$(BOOT_SECTORS) \
+	           of=/workspace/firmware/v1.30/boot.img status=progress"
+
+firmware/v1.30/rootfs.img: $(FW_IMG)
+	$(_run) "dd if=/workspace/$(FW_IMG) bs=512 skip=$(ROOTFS_START) count=$(ROOTFS_SECTORS) \
+	           of=/workspace/firmware/v1.30/rootfs.img status=progress"
+
+firmware/v1.30/squashfs-root: firmware/v1.30/rootfs.img
+	$(_run) "unsquashfs -d /workspace/firmware/v1.30/squashfs-root \
+	                    /workspace/firmware/v1.30/rootfs.img"
+
+firmware-extract-boot:   firmware/v1.30/boot.img           ## Extract boot partition (kernel + initrd)
+firmware-extract-rootfs: firmware/v1.30/squashfs-root      ## Extract + unsquash root filesystem
+
+# ── Firmware — custom build ───────────────────────────────────────────────────
+
+firmware-analyze-init: firmware/v1.30/squashfs-root ## Locate the init injection point in the extracted rootfs
+	$(_run) "ls -la \
+	  /workspace/firmware/v1.30/squashfs-root/etc/inittab \
+	  /workspace/firmware/v1.30/squashfs-root/etc/init.d/ \
+	  /workspace/firmware/v1.30/squashfs-root/etc/rc.local 2>/dev/null; \
+	  echo '---'; \
+	  cat /workspace/firmware/v1.30/squashfs-root/etc/inittab 2>/dev/null || echo 'no inittab'"
+
+firmware/build/:
+	mkdir -p firmware/build
+
+firmware-build-custom: firmware/v1.30/squashfs-root firmware/build/ ## Inject SD-card hook and repack rootfs → firmware/build/Firmware-custom.img
+	$(COMPOSE) run --rm dev sh -c 'set -e; \
+	  cp /workspace/firmware/custom/sdcard/mount_sd_hook.sh \
+	     /workspace/firmware/v1.30/squashfs-root/etc/init.d/sdcard_hook.sh; \
+	  chmod +x /workspace/firmware/v1.30/squashfs-root/etc/init.d/sdcard_hook.sh; \
+	  COMP=$$(unsquashfs -s /workspace/firmware/v1.30/rootfs.img 2>&1 \
+	    | awk "/^Compression/{print \$$2; exit}"); \
+	  COMP=$${COMP:-gzip}; \
+	  echo "Repacking rootfs with $$COMP compression..."; \
+	  rm -f /workspace/firmware/v1.30/rootfs-new.img; \
+	  mksquashfs /workspace/firmware/v1.30/squashfs-root \
+	             /workspace/firmware/v1.30/rootfs-new.img \
+	             -comp $$COMP -noappend; \
+	  cp /workspace/$(FW_IMG) /workspace/firmware/build/Firmware-custom.img; \
+	  echo "Splicing new rootfs at LBA $(ROOTFS_START) into Firmware-custom.img..."; \
+	  dd if=/workspace/firmware/v1.30/rootfs-new.img \
+	     of=/workspace/firmware/build/Firmware-custom.img \
+	     bs=512 seek=$(ROOTFS_START) conv=notrunc status=progress; \
+	  echo "Done: firmware/build/Firmware-custom.img"'
+
+firmware-flash-custom: ## Flash firmware/build/Firmware-custom.img to device via rkdeveloptool (runs on HOST, not container)
+	@echo "WARNING: This will OVERWRITE the device firmware. Have you backed up? [Ctrl-C to abort]"
+	@sleep 5
+	rkdeveloptool wl 0 firmware/build/Firmware-custom.img
+
+# ── 2600 development ──────────────────────────────────────────────────────────
+# batari Basic project layout:
+#   src/my-game/
+#     game.bas
+#     includes  -> symlink to /opt/batariBasic/includes
+#     macro     -> symlink to /opt/batariBasic/macro
+#     7800basic -> symlink to /opt/batariBasic/7800basic  (if needed)
+#
+# Usage: make rom-2600 SRC=src/my-game/game.bas
+rom-2600: ## Build a 2600 ROM with batari Basic  (SRC=... required)
+	$(_run) "cd /workspace/$$(dirname $(SRC)) && bB=\$\$bB 2600basic.sh $$(basename $(SRC))"
+
+# ── 7800 development ──────────────────────────────────────────────────────────
+# Usage: make rom-7800 SRC=src/my-game/game.bas
+rom-7800: ## Build a 7800 ROM with 7800basic  (SRC=... required)
+	$(_run) "cd /workspace/$$(dirname $(SRC)) && 7800basic.sh $$(basename $(SRC))"
+
+# ── Cross-compilation ─────────────────────────────────────────────────────────
+# Usage: make cross-c SRC=src/launcher/main.c OUT=firmware/v1.30/launcher.elf
+cross-c: ## Cross-compile a C file for ARMv7  (SRC=..., OUT=... required)
+	$(_run) "arm-linux-gnueabihf-gcc -O2 -march=armv7-a -mfpu=vfpv3 -mfloat-abi=hard \
+	         -o /workspace/$(OUT) /workspace/$(SRC)"
+
+# Rust: targets glibc 2.24 (conservative lower bound for the firmware).
+# Requires a Cargo.toml inside src/.
+cross-rust: ## Build Rust src/ for ARMv7 / glibc 2.24
+	$(_run) "cd /workspace/src && \
+	         cargo zigbuild --release --target armv7-unknown-linux-gnueabihf.2.24"
+
+# ── ARM32 testing (runs directly on arm64 Linux — no QEMU needed) ─────────────
+
+test-armv7: ## Run an ARMv7 binary directly in the dev container  (SRC=path/to/binary required)
+	$(COMPOSE) run --rm dev sh -c "/workspace/$(SRC)"
+
+# ── Help ──────────────────────────────────────────────────────────────────────
+
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} \
+	     /^[a-zA-Z0-9/_-]+:.*?##/ { printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2 } \
+	     /^# ──/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) }' $(MAKEFILE_LIST)

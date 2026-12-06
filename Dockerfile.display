@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Atari Gamestation Pro — Display Container
+#
+# Extends agsp-dev with a virtual framebuffer and browser-accessible VNC so
+# GUI tools (Stella, RetroArch) can be run inside the container and viewed
+# from any browser at http://localhost:6080/vnc.html.
+#
+# ARMv7 / AArch32 compatibility note:
+#   This container runs as native arm64 Linux (Apple Silicon via Docker Desktop).
+#   The arm64 kernel supports AArch32 (32-bit ARM) in compatibility mode, so
+#   cross-compiled ARMv7 AGSP binaries run DIRECTLY here — no QEMU emulation
+#   needed. The armhf runtime libraries below are the only addition required.
+# ─────────────────────────────────────────────────────────────────────────────
+FROM agsp-dev:latest
+LABEL org.opencontainers.image.title="agsp-display"
+LABEL org.opencontainers.image.description="agsp-dev + virtual framebuffer, noVNC, Stella, RetroArch"
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+# ── 1. Display stack ──────────────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Virtual framebuffer and VNC server
+    xvfb \
+    x11vnc \
+    # Lightweight window manager
+    openbox \
+    # Terminal emulator (launchable from inside the VNC session)
+    xterm \
+    # Web-based VNC client + WebSocket proxy
+    novnc \
+    python3-websockify \
+  && rm -rf /var/lib/apt/lists/*
+
+# ── 2. Atari emulators ────────────────────────────────────────────────────────
+# Stella  — cycle-accurate Atari 2600 emulator; use to test .a26 ROMs built in
+#            this workspace without needing real hardware.
+# RetroArch — libretro frontend; load custom .so cores built by this project.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    stella \
+    retroarch \
+  && rm -rf /var/lib/apt/lists/*
+
+# ── 3. ARMv7 / AArch32 runtime support ───────────────────────────────────────
+# The arm64 kernel already executes 32-bit ARM ELFs natively (AArch32 compat
+# mode). Adding the armhf runtime libraries lets those binaries find their
+# shared libs without any QEMU layer.
+#
+# Practical result: a binary produced by
+#   cargo zigbuild --target armv7-unknown-linux-gnueabihf.2.24
+# or
+#   arm-linux-gnueabihf-gcc -o myprog myprog.c
+# runs directly with ./myprog inside this container.
+RUN dpkg --add-architecture armhf \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends \
+       libc6:armhf \
+       libstdc++6:armhf \
+       libsdl2-2.0-0:armhf \
+  && rm -rf /var/lib/apt/lists/*
+
+# ── 4. start-display entrypoint ───────────────────────────────────────────────
+COPY scripts/start-display.sh /usr/local/bin/start-display
+RUN chmod +x /usr/local/bin/start-display
+
+# Ports:
+#   5900 — VNC (raw, for native VNC clients)
+#   6080 — noVNC web UI  →  http://localhost:6080/vnc.html
+EXPOSE 5900 6080
+
+WORKDIR /workspace
+ENTRYPOINT ["/usr/local/bin/start-display"]

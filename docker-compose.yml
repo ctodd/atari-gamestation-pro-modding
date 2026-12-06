@@ -1,0 +1,50 @@
+services:
+
+  # ── dev ─────────────────────────────────────────────────────────────────────
+  # Headless cross-compilation and firmware-analysis environment.
+  # Base image: Ubuntu 22.04 arm64 with cross-compiler, dasm, wasmtime,
+  # batariBasic WASM, 7800basic WASM, cc65, rkdeveloptool, Rust + zig.
+  dev:
+    image: agsp-dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+
+  # ── display ─────────────────────────────────────────────────────────────────
+  # All dev tools PLUS a virtual framebuffer (Xvfb) with browser-based VNC.
+  # Use this service to run GUI tools (Stella, RetroArch) and view them in
+  # a browser without installing anything on the host.
+  #
+  # Access:
+  #   Browser (noVNC) : http://localhost:6080/vnc.html
+  #   VNC client      : localhost:5900  (no password)
+  #
+  # ARMv7 note: the arm64 kernel supports AArch32 compat mode, so
+  # cross-compiled ARMv7 AGSP binaries run directly here — no QEMU.
+  display:
+    image: agsp-display
+    build:
+      context: .
+      dockerfile: Dockerfile.display
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    ports:
+      - "5900:5900"   # VNC (raw — for native VNC clients)
+      - "6080:6080"   # noVNC web UI
+
+  # ── USB / UART passthrough note ─────────────────────────────────────────────
+  # Docker on macOS cannot pass through USB devices. Use rkdeveloptool and
+  # picocom on the host directly (see scripts/setup-local.sh).
+  #
+  # On a Linux host, add the following under whichever service needs it:
+  #   devices:
+  #     - /dev/bus/usb:/dev/bus/usb
+  #   privileged: true

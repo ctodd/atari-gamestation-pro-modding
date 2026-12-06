@@ -1,0 +1,15 @@
+# Rust cross-compilation for the Atari Gamestation Pro
+# Target: ARMv7 hard-float, glibc ~2.23 (Linaro GCC 6.3.1 build environment)
+#
+# In the Docker container the system arm-linux-gnueabihf-gcc is on PATH.
+# Use `cargo zigbuild` with the .2.24 suffix to enforce the glibc floor:
+#   cargo zigbuild --release --target armv7-unknown-linux-gnueabihf.2.24
+
+[target.armv7-unknown-linux-gnueabihf]
+linker = "arm-linux-gnueabihf-gcc"
+# To use Linaro 6.3.1 instead (exact ABI match for firmware-shipped libs):
+# linker = "/opt/linaro-gcc/bin/arm-linux-gnueabihf-gcc"
+
+[env]
+# Strip the binary — the AGSP's BusyBox doesn't need debug info
+# CARGO_PROFILE_RELEASE_STRIP = "symbols"

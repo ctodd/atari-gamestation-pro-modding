@@ -1,0 +1,21 @@
+# Exclude large firmware binaries from the Docker build context.
+# These are mounted at runtime via the docker-compose volume, not copied in.
+firmware/v1.30/Firmware.img
+firmware/v1.30/Loader.bin
+firmware/v1.30/data/
+firmware/v1.30/squashfs-root/
+firmware/v1.30/rootfs.img
+firmware/v1.30/boot.img
+firmware/v1.30.zip
+firmware/v1.30/driver/
+firmware/v1.30/updater/
+
+# PCUAE installers
+pcuae/
+
+# Git objects
+.git/
+
+# macOS cruft
+.DS_Store
+**/.DS_Store
