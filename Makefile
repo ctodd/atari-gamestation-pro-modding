@@ -87,12 +87,11 @@ display-shell: ## Open a second terminal in the running display container
 	bash scripts/display-shell.sh
 
 cores-populate: ## Copy arm64 libretro cores from display image to workspace/cores/arm64/
-	@echo "Copying arm64 cores from display image to cores/arm64/ ..."
 	@mkdir -p cores/arm64
-	docker run --rm \
+	docker run --rm --entrypoint bash \
 	  -v "$(PWD)/cores/arm64:/dest" \
 	  agsp-dev-display \
-	  bash -c "cp /usr/lib/aarch64-linux-gnu/libretro/*.so /dest/ && echo Copied \$$(ls /dest/*.so | wc -l) cores"
+	  -c "cp /usr/lib/aarch64-linux-gnu/libretro/*.so /dest/; echo Copied $$(ls cores/arm64/*.so 2>/dev/null | wc -l | tr -d ' ') cores to cores/arm64/"
 
 # ── Firmware analysis ─────────────────────────────────────────────────────────
 

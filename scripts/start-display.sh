@@ -76,6 +76,15 @@ audio_sync = "true"
 video_threaded = "true"
 video_max_swapchain_images = "3"
 video_smooth = "true"
+
+# Key bindings
+# Escape always quits RetroArch — prevents the emulator from getting stuck
+# in a state where there is no way to exit via VNC.
+input_exit_emulator = "escape"
+# Space is used by many 2600/7800 games as the fire button proxy.
+# Unbind the fast-forward toggle so Space reaches the game core unchanged.
+input_toggle_fast_forward = "nul"
+input_hold_fast_forward = "nul"
 EOF
     mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
 fi
@@ -158,34 +167,26 @@ sleep 0.5
 xsetroot -solid '#0d1b2a'
 
 # ── 3. Auto-launch xterm ──────────────────────────────────────────────────────
-# 150×38 fits within 1280×720 at Monospace-10 (~8px wide chars → 1200px + borders).
-# If you lose focus (beeping when typing), right-click the desktop → New Terminal.
-#
-# Print a welcome message inside the xterm so apps and commands are always visible.
-cat > /tmp/motd.sh <<'MOTDEOF'
-#!/bin/sh
-cat <<'MSG'
-╔══════════════════════════════════════════════════════╗
-║           AGSP Display Container                    ║
-╠══════════════════════════════════════════════════════╣
-║  stella           Atari 2600 emulator               ║
-║  retroarch        libretro game picker              ║
-║  agsp-launch      AGSP-style game selector          ║
-╠══════════════════════════════════════════════════════╣
-║  Right-click desktop for the app menu.              ║
-║  Clipboard: enable bidirectional in TigerVNC prefs  ║
-║    then Cmd+V pastes into this terminal.            ║
-╚══════════════════════════════════════════════════════╝
-MSG
-exec bash
-MOTDEOF
-chmod +x /tmp/motd.sh
+# Write a greeting to .bashrc so every terminal (including ones opened via
+# the right-click menu) shows the available commands. This avoids running
+# a wrapper script through xterm's -e flag, which causes xterm to emit a
+# DA1 device attribute response string that leaks into the shell output.
+grep -q "AGSP Dev" /root/.bashrc 2>/dev/null || cat >> /root/.bashrc <<'RCEOF'
+
+# AGSP display container greeting (added by start-display.sh)
+echo ""
+echo "  stella | retroarch | agsp-launch"
+echo "  Right-click the desktop for the app menu"
+echo ""
+RCEOF
+
+# 150x38 fits within 1280x720 at Monospace-10 (~8px wide chars).
 xterm \
-    -title "AGSP Dev — $(hostname)" \
+    -title "AGSP Dev" \
     -geometry 150x38+0+0 \
     -fa 'Monospace' -fs 10 \
     -bg '#0d1b2a' -fg '#00d4aa' \
-    -e /tmp/motd.sh &
+    -e bash &
 sleep 0.3
 
 # ── 3. x11vnc (VNC server) ────────────────────────────────────────────────────

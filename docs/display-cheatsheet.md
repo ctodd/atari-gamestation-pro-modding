@@ -60,23 +60,42 @@ retroarch
 
 The AGSP's physical joystick maps to these keys in RetroArch and Stella:
 
-| AGSP action | RetroArch key | Stella key |
-|---|---|---|
-| Joystick up/down/left/right | Arrow keys | Arrow keys |
-| Fire / A button | X | Space |
-| B button | Z | — |
-| Start | Enter | — |
-| Select / Game Select | Right Shift | F3 (cycle game variations) |
-| Reset / Game Reset | — | F4 |
-| RetroArch overlay menu | F1 | — |
-| Save state | F2 | — |
-| Load state | F4 | — |
+| AGSP action | RetroArch key | Stella key | Notes |
+|---|---|---|---|
+| Joystick up/down/left/right | Arrow keys | Arrow keys | |
+| Fire / A button | X | Space | Main fire for most games |
+| B button (7800 right fire) | Z | — | 7800 uses both fire buttons |
+| Start (console button) | Enter | — | |
+| Select / Game Select | Right Shift | F3 (cycle variations) | |
+| Reset / Game Reset | — | F4 | |
+| RetroArch overlay menu | F1 | — | Enter this to change cores, save states |
+| **Exit RetroArch** | **Escape** | — | **Always works — use this if stuck** |
 
-**Before a game starts on the AGSP:** the MiniGUI frontend shows a game info screen. You press a button to dismiss it and start. In the display container there is no frontend — games start immediately when you launch them via RetroArch or Stella.
+**Space bar** was previously bound to "fast-forward toggle" in RetroArch. It is now unbound — Space reaches the game core as button input.
 
-**Selecting game variations (Atari 2600):** many 2600 games have multiple built-in variations. Use:
-- **Stella**: F3 to cycle through game variations, F4 to reset/start
-- **RetroArch**: Right Shift (Select) cycles games, Enter (Start) resets
+### Atari 7800 controls (Asteroids, etc.)
+
+The 7800 has two independent fire buttons on each joystick, plus console buttons (Pause, Reset). ProSystem core mapping:
+
+| 7800 button | RetroArch key |
+|---|---|
+| Left fire (button 1) | X |
+| Right fire (button 2) | Z |
+| Joystick | Arrow keys |
+| Pause (console) | Enter |
+| Reset (console) | Right Shift |
+
+For Asteroids 7800: fire = X (left fire), hyperspace = Z (right fire), thrust = Up arrow, rotate = Left/Right arrows. The game starts when you press a fire button, not the console Start.
+
+### Atari 2600 controls
+
+For Asteroids 2600: some versions require specific button presses to show the ship. If the ship is invisible, try pressing F3 (Game Select) to cycle to a different variation, then F4 (Reset). The stella2014 libretro core (from 2014) has known compatibility gaps; use the native Stella app (`stella game.a26` from the terminal) for the most accurate 2600 emulation.
+
+### If agsp-launch or RetroArch appears frozen
+
+Press **Escape** to exit RetroArch at any time. If the xterm running agsp-launch is unresponsive:
+- Press `Ctrl+C` in the xterm to kill the process
+- Or open a new terminal (right-click desktop → New Terminal) and run `pkill retroarch`
 
 ---
 
