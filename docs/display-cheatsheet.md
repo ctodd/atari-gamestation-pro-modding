@@ -5,11 +5,13 @@
 | Method | Command / URL |
 |---|---|
 | Browser (noVNC, recommended) | http://localhost:6080/vnc.html — no password |
-| macOS Screen Sharing | Finder → Go → Connect to Server → `vnc://localhost` → password: **agsp** |
-| Any VNC client (TigerVNC, RealVNC) | `localhost:5900` → password: **agsp** |
+| macOS Screen Sharing | Finder → Go → Connect to Server → `vnc://localhost` → enter the password shown in `make display` output |
+| TigerVNC Viewer (best clipboard) | `localhost:5900` → password shown in `make display` output |
 | Second terminal in running container | `docker exec -it agsp-display bash` |
 
-> **Password note:** `agsp` is a fixed local dev password — purely so macOS Screen Sharing works. It has no security value. Override with `VNC_PASSWORD=yourpass make display` if desired.
+> **VNC password** is generated randomly at every container start and shown in the startup banner. It is never stored in the git repository. Override it: `VNC_PASSWORD=mypass make display`.
+
+> **Best clipboard on macOS:** Install TigerVNC Viewer (`make install-vnc`). macOS Screen Sharing clipboard syncs inconsistently with x11vnc. TigerVNC handles bidirectional clipboard transparently.
 
 ---
 
@@ -28,6 +30,8 @@ After `docker stop` the container is gone. `make display` creates a fresh one. T
 
 ## Run games in VNC
 
+> **Audio:** the container has no audio hardware. Games run silently. `SDL_AUDIODRIVER=dummy` and `audio_driver = "null"` are set automatically — no ALSA errors, correct game speed (60 fps cap).
+
 ```bash
 # 2600 — Stella file browser (pick any .a26)
 stella
@@ -36,11 +40,11 @@ stella
 stella firmware/v1.30/data/Games/Atari_Games/Atari\ 2600/Adventure.a26
 
 # 2600 — via RetroArch + stella2014 core (matches AGSP device)
-retroarch -L /usr/lib/aarch64-linux-gnu/libretro/stella2014_libretro.so \
+retroarch -L /workspace/cores/arm64/stella2014_libretro.so \
   firmware/v1.30/data/Games/Atari_Games/Atari\ 2600/Adventure.a26
 
 # 7800 — via RetroArch + prosystem core (matches AGSP device)
-retroarch -L /usr/lib/aarch64-linux-gnu/libretro/prosystem_libretro.so \
+retroarch -L /workspace/cores/arm64/prosystem_libretro.so \
   firmware/v1.30/data/Games/Atari_Games/Atari\ 7800/Asteroids.a78
 
 # AGSP game selector (file picker → RetroArch, correct core auto-selected)
@@ -49,6 +53,30 @@ agsp-launch
 # Launch RetroArch menu (browse content, download cores, manage playlists)
 retroarch
 ```
+
+---
+
+## Controller keyboard mappings
+
+The AGSP's physical joystick maps to these keys in RetroArch and Stella:
+
+| AGSP action | RetroArch key | Stella key |
+|---|---|---|
+| Joystick up/down/left/right | Arrow keys | Arrow keys |
+| Fire / A button | X | Space |
+| B button | Z | — |
+| Start | Enter | — |
+| Select / Game Select | Right Shift | F3 (cycle game variations) |
+| Reset / Game Reset | — | F4 |
+| RetroArch overlay menu | F1 | — |
+| Save state | F2 | — |
+| Load state | F4 | — |
+
+**Before a game starts on the AGSP:** the MiniGUI frontend shows a game info screen. You press a button to dismiss it and start. In the display container there is no frontend — games start immediately when you launch them via RetroArch or Stella.
+
+**Selecting game variations (Atari 2600):** many 2600 games have multiple built-in variations. Use:
+- **Stella**: F3 to cycle through game variations, F4 to reset/start
+- **RetroArch**: Right Shift (Select) cycles games, Enter (Start) resets
 
 ---
 

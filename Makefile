@@ -22,7 +22,7 @@ ROOTFS_MAX_BYTES := 77491200
 # Helpers — run a command inside the container with the workspace mounted
 _run = $(COMPOSE) run --rm dev sh -c
 
-.PHONY: build rebuild shell run test \
+.PHONY: build rebuild setup install-vnc shell run test \
         build-display rebuild-display display display-safe \
         shell-safe shell-analyze \
         firmware-info \
@@ -42,6 +42,13 @@ build: ## Build the dev container
 
 rebuild: ## Rebuild without cache
 	docker build --no-cache -t $(IMAGE) .
+
+setup: ## Complete one-time developer setup (containers + host tools + checks)
+	bash scripts/setup.sh
+
+install-vnc: ## Install TigerVNC Viewer via Homebrew (best clipboard support on macOS)
+	brew install --cask tiger-vnc
+	@echo "Connect to: localhost:5900 — password shown in 'make display' output"
 
 shell: ## Open an interactive shell in the container
 	$(COMPOSE) run --rm dev
