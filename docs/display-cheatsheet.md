@@ -4,9 +4,12 @@
 
 | Method | Command / URL |
 |---|---|
-| Browser (noVNC, recommended) | http://localhost:6080/vnc.html |
-| VNC client | `localhost:5900` — no password |
+| Browser (noVNC, recommended) | http://localhost:6080/vnc.html — no password |
+| macOS Screen Sharing | Finder → Go → Connect to Server → `vnc://localhost` → password: **agsp** |
+| Any VNC client (TigerVNC, RealVNC) | `localhost:5900` → password: **agsp** |
 | Second terminal in running container | `docker exec -it agsp-display bash` |
+
+> **Password note:** `agsp` is a fixed local dev password — purely so macOS Screen Sharing works. It has no security value. Override with `VNC_PASSWORD=yourpass make display` if desired.
 
 ---
 
@@ -140,33 +143,31 @@ The container runs as root. `make display-safe` is the safer default for interac
 
 ## Copy/paste with the VNC clipboard
 
-noVNC 1.4.0 (installed in this image) has a proper bidirectional clipboard. The browser must be on `localhost` for the clipboard API to work.
+**macOS Screen Sharing** handles clipboard transparently — copy/paste just works once connected.
 
-**Host → Container (paste into VNC session):**
-1. Copy text on your Mac normally (Cmd+C)
-2. Click the **clipboard icon** in the noVNC left sidebar
-3. The panel shows the text from your Mac's clipboard
-4. Click **"Send Clipboard"** (or it auto-syncs in some browsers)
-5. In the xterm, right-click → Paste, or press **Ctrl+Shift+V**
+**noVNC (browser)** — clipboard works but requires a compatible browser:
+- **Chrome or Firefox on localhost**: works
+- **Safari**: blocks clipboard API even on localhost — use Chrome instead
 
-**Container → Host (copy from VNC session):**
-1. Select text in the xterm as normal
-2. Click the **clipboard icon** in the noVNC sidebar
-3. The selected text appears there — copy it normally (Cmd+C)
+**To paste INTO the VNC session via noVNC:**
+1. Copy text on your Mac (Cmd+C)
+2. Click the **clipboard icon** in the noVNC left sidebar drawer
+3. The textarea shows what's in your Mac clipboard
+4. If not auto-synced: paste manually into the textarea (Cmd+V), then noVNC sends it
+5. In xterm: right-click → Paste, or **Ctrl+Shift+V**
 
-**Native VNC client (best experience):**
-Using a dedicated VNC app like Apple Screen Sharing or TigerVNC Viewer handles clipboard transparently without the sidebar. Connect to `localhost:5900`.
+**To copy FROM the VNC session to your Mac via noVNC:**
+1. Select text in xterm (highlight with mouse)
+2. Open the clipboard panel — the selected text should appear there
+3. Copy it from the textarea (Cmd+C)
+
+**Easiest clipboard workflow:** use macOS Screen Sharing (`vnc://localhost`, password: `agsp`) — standard copy/paste works with no sidebar.
 
 **Command-line clipboard inside the container:**
 ```bash
-# Copy to X11 clipboard from a command
-echo "some text" | xclip -selection clipboard
-
-# Paste from X11 clipboard
-xclip -selection clipboard -o
-
-# Type text to any focused window (useful for automation)
-xdotool type "text to type"
+echo "some text" | xclip -selection clipboard   # copy to clipboard
+xclip -selection clipboard -o                   # paste from clipboard
+xdotool type "text to type into focused window"
 ```
 
 ---

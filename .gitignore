@@ -24,9 +24,11 @@ src/terminal/yaft          # compiled binary, not committed
 src/terminal/mkfont_bdf
 
 # ── cores/ — RetroArch core binaries (.so) ───────────────────────────────────
-# Downloaded at runtime or copied manually. The directory itself is tracked
-# (via .gitkeep) but its contents are not. Screenshots written here are also excluded.
-cores/*.so
+# Directory is tracked; contents are not.
+# arm64/ — cores for the display container's arm64 RetroArch
+# arm32-device/ — cores for the AGSP device (copy to /sdcard/cores/ on SD card)
+cores/arm64/*.so
+cores/arm32-device/*.so
 cores/screenshots/
 
 # ── Build artifacts ───────────────────────────────────────────────────────────

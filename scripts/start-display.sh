@@ -105,9 +105,17 @@ sleep 0.3
 
 # ── 3. x11vnc (VNC server) ────────────────────────────────────────────────────
 echo "[display] Starting x11vnc on port ${VNC_PORT}..."
+# VNC password for macOS Screen Sharing compatibility.
+# macOS Screen Sharing always prompts for a password even on -nopw servers;
+# it then rejects the connection or spins on empty/wrong passwords.
+# We set a simple fixed password so macOS Screen Sharing and other VNC clients
+# that require auth all work. For no-password access use noVNC in a browser.
+VNC_PASSWORD="${VNC_PASSWORD:-agsp}"
+x11vnc_PASSFILE="$XDG_RUNTIME_DIR/x11vnc.passwd"
+x11vnc -storepasswd "$VNC_PASSWORD" "$x11vnc_PASSFILE" 2>/dev/null
 x11vnc \
     -display "${DISPLAY_NUM}" \
-    -nopw \
+    -rfbauth "$x11vnc_PASSFILE" \
     -listen 0.0.0.0 \
     -rfbport "${VNC_PORT}" \
     -forever \
@@ -136,7 +144,9 @@ echo "┌───────────────────────�
 echo "│            AGSP Display Container Ready                     │"
 echo "├─────────────────────────────────────────────────────────────┤"
 echo "│  Browser (noVNC) : http://localhost:${NOVNC_PORT}/vnc.html          │"
-echo "│  VNC client      : localhost:${VNC_PORT}  (no password)          │"
+echo "│  VNC / macOS     : localhost:${VNC_PORT}  password: ${VNC_PASSWORD}         │"
+echo "│    macOS:  Finder → Go → Connect to Server → vnc://localhost│"
+echo "│    or open Screen Sharing and enter localhost:${VNC_PORT}           │"
 echo "├─────────────────────────────────────────────────────────────┤"
 echo "│  An xterm is open — DISPLAY=:99 is already set.             │"
 echo "│                                                             │"
@@ -146,8 +156,8 @@ echo "│    retroarch                           libretro game picker  │"
 echo "│    agsp-launch                         AGSP-style launcher  │"
 echo "│                                                             │"
 echo "│  Add custom cores:                                          │"
-echo "│    cp mycore_libretro.so /workspace/cores/                  │"
-echo "│    (also persists on host at ./cores/)                      │"
+echo "│    cp mycore_libretro.so /workspace/cores/arm64/            │"
+echo "│    (also persists on host at ./cores/arm64/)                │"
 echo "│                                                             │"
 echo "│  ARMv7 binaries from cross-compilation run directly here.   │"
 echo "└─────────────────────────────────────────────────────────────┘"
