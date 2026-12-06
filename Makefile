@@ -47,8 +47,9 @@ setup: ## Complete one-time developer setup (containers + host tools + checks)
 	bash scripts/setup.sh
 
 install-vnc: ## Install TigerVNC Viewer via Homebrew (best clipboard support on macOS)
-	brew install --cask tiger-vnc
+	brew install --cask tigervnc
 	@echo "Connect to: localhost:5900 — password shown in 'make display' output"
+	@echo "In xterm: Shift+Insert pastes clipboard content"
 
 shell: ## Open an interactive shell in the container
 	$(COMPOSE) run --rm dev

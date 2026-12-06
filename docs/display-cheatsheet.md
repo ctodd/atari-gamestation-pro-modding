@@ -171,31 +171,28 @@ The container runs as root. `make display-safe` is the safer default for interac
 
 ## Copy/paste with the VNC clipboard
 
-**macOS Screen Sharing** handles clipboard transparently — copy/paste just works once connected.
+**TigerVNC Viewer** (`make install-vnc`):
+- Clipboard syncs automatically in both directions
+- **Paste INTO xterm:** `Shift+Insert` — this is the standard X11 paste shortcut
+- `Cmd+V` sends a literal `^V` to the terminal (you'll hear a bell, nothing pastes)
+- Right-click anywhere in xterm → Paste also works
+- **Copy FROM xterm:** select text with mouse → available on macOS clipboard immediately
 
-**noVNC (browser)** — clipboard works but requires a compatible browser:
-- **Chrome or Firefox on localhost**: works
-- **Safari**: blocks clipboard API even on localhost — use Chrome instead
+**macOS Screen Sharing** (`Finder → Go → Connect to Server → vnc://localhost`):
+- Password shown in `make display` output
+- Clipboard sync is unreliable with x11vnc — TigerVNC is the better choice
 
-**To paste INTO the VNC session via noVNC:**
-1. Copy text on your Mac (Cmd+C)
-2. Click the **clipboard icon** in the noVNC left sidebar drawer
-3. The textarea shows what's in your Mac clipboard
-4. If not auto-synced: paste manually into the textarea (Cmd+V), then noVNC sends it
-5. In xterm: right-click → Paste, or **Ctrl+Shift+V**
-
-**To copy FROM the VNC session to your Mac via noVNC:**
-1. Select text in xterm (highlight with mouse)
-2. Open the clipboard panel — the selected text should appear there
-3. Copy it from the textarea (Cmd+C)
-
-**Easiest clipboard workflow:** use macOS Screen Sharing (`vnc://localhost`, password: `agsp`) — standard copy/paste works with no sidebar.
+**noVNC (browser)** — works in Chrome or Firefox; Safari blocks clipboard API on localhost:
+1. Copy text on your Mac (`Cmd+C`)
+2. Left sidebar → clipboard icon → the textarea shows your clipboard
+3. If not auto-synced: paste into the textarea (`Cmd+V`)
+4. In xterm: `Shift+Insert` or right-click → Paste
 
 **Command-line clipboard inside the container:**
 ```bash
 echo "some text" | xclip -selection clipboard   # copy to clipboard
 xclip -selection clipboard -o                   # paste from clipboard
-xdotool type "text to type into focused window"
+xdotool type "text to type into focused window" # type into focused window
 ```
 
 ---
@@ -207,5 +204,8 @@ xdotool type "text to type into focused window"
 | `XFree86-VidModeExtension missing` | Harmless — Xvfb doesn't expose this deprecated extension; RetroArch still runs |
 | `xdg-screensaver: not found` | Harmless — now suppressed by installing `xdg-utils` in the image |
 | RetroArch can't find core | Copy core to `/workspace/cores/` or install via Online Updater |
+| `Container already running` | `docker rm -f agsp-display` then `make display` |
 | `x11vnc: unrecognized option -clipboard` | Old image baked the wrong script. Run `make rebuild-display` (forces `--no-cache`) then `make display`. |
+| Games run too fast | Caused by `audio_driver = "null"`. Use `audio_driver = "sdl2"` with `SDL_AUDIODRIVER=dummy` and `audio_sync = "true"`. Delete `~/.config/retroarch/retroarch.cfg` in the container to regenerate from start-display.sh defaults. |
+| Pasting in xterm plays a bell sound | You pressed `Cmd+V` which sends `^V`. Use `Shift+Insert` or right-click → Paste instead. |
 | Cores lost after restart | Use `/workspace/cores/` — host-persisted. Cores in `~/.config/retroarch/cores/` are lost. |

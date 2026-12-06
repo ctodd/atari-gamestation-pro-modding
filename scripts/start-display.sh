@@ -61,20 +61,23 @@ menu_driver = "rgui"
 video_vsync = "false"
 video_refresh_rate = "60.0"
 
-# Audio — container has no audio hardware; use null driver to avoid ALSA
-# "no PCM default" errors and unconstrained game speed
-audio_driver = "null"
-audio_enable = "false"
-audio_sync = "false"
-
-# Frame rate cap — without audio sync, games run at max CPU speed.
-# 60fps matches the AGSP's display rate.
-fps_limit = "60.0"
+# Audio — use SDL2 audio driver with SDL_AUDIODRIVER=dummy (set in environment).
+# SDL2 dummy provides a silent but working audio callback, giving RetroArch
+# proper audio-sync-based game timing without any ALSA hardware or errors.
+# The game runs at the core's native frame rate (stella2014 NTSC = ~59.92 fps).
+# DO NOT use audio_driver = "null" — that disables timing and games run at max speed.
+audio_driver = "sdl2"
+audio_mute_enable = "true"
+audio_sync = "true"
 EOF
     mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
 fi
 
-# SDL audio — also set for Stella (standalone) and any SDL2 app that uses audio
+# SDL audio — SDL2 with dummy backend provides a working audio callback so
+# RetroArch can sync game speed to it without ALSA errors or hardware.
+# SDL_AUDIODRIVER=dummy makes SDL2 succeed silently (discards all audio data).
+# This is set before x11vnc and websockify start so it's in the environment
+# for all subsequent processes (Stella, RetroArch, any SDL2 app).
 export SDL_AUDIODRIVER=dummy
 
 # ── Cleanup ───────────────────────────────────────────────────────────────────
