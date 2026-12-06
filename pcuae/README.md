@@ -53,21 +53,36 @@ The `.exe` installers require Windows. Use a VM if needed.
 > **Security note:** these installers trip antivirus warnings. Run them in a Windows VM,
 > not directly on your host.
 
-## macOS: attempting extraction without Windows
+## macOS: extraction with unrar (confirmed working)
 
-The `.exe` files are NSIS installers. You can attempt extraction with 7-Zip:
+The `.exe` files are **RAR5 archives** (not NSIS as expected). Use RARLAB's native `unrar`:
 
 ```sh
-# Install 7-Zip via Homebrew if needed
-brew install p7zip
+# Download unrar for macOS ARM64 (one-time setup):
+curl -sL https://www.rarlab.com/rar/rarmacos-arm64-730b2.tar.gz | tar xz -C /tmp
+cp /tmp/rar/unrar /opt/homebrew/bin/unrar   # adds to PATH permanently
 
-# Attempt extraction
-7z x pcuae-v*.exe -o ./pcuae-extracted/
-7z x agsp-boot-files-for-on-the-sdcard-setup.exe -o ./pcuae-boot-extracted/
+# Extract all three files:
+cd /path/to/atari-game-station-pro
+unrar x -y pcuae/agsp-boot-files-for-on-the-sdcard-setup.exe pcuae/extracted/boot-files/
+unrar x -y "pcuae/pcuae-v6.1.0-main-atari-machine-edition-for-atari-gamestation-pro-standalone-setup-1.exe" pcuae/extracted/pcuae-main/
+unrar x -y "pcuae/pcuae-v6.1.0-main-atari-machine-edition-for-atari-gamestation-pro-standalone-setup-2.exe" pcuae/extracted/pcuae-part2/
 ```
 
-NSIS and InnoSetup extractors may also work. Extraction alone may not reproduce a
-correctly-structured installation — verify the layout against the Windows installer
+> **Note:** `p7zip` and `unrar-free` both fail on RAR5. The official RARLAB `unrar` is required.
+
+## What extraction reveals (v6.1.0)
+
+| Extracted path | Contents |
+|---|---|
+| `pcuae/extracted/boot-files/PCUAE/bin/yaft` | Framebuffer terminal — ARM32, only requires libc.so.6 ≥ 2.4. We build a fresh copy in `src/terminal/` from the MIT-licensed upstream source. |
+| `pcuae/extracted/pcuae-main/.options/pcuae_network/*/backup_modules/*.ko` | Linux kernel modules for networking. **Built for Linux 3.4.39 (THEC64 kernel) — do NOT load on the AGSP's 4.4.194.** See `docs/usb-and-networking.md`. |
+| `pcuae/extracted/pcuae-main/.options/boot/pcuae_autoboot/AGSP/PCUAE/scripts/` | AGSP-specific startup scripts showing how PCUAE hooks into the boot process. |
+| `pcuae/extracted/pcuae-main/.options/agsp_files/libretro/` | ARM32 RetroArch + libretro cores for AGSP (stella2014, prosystem, fceumm, genesis_plus_gx, etc.) |
+| `pcuae/extracted/pcuae-part2/.options/retro_bin/bin/retroarch` | Alternate ARM32 RetroArch binary (EABI4) |
+| `pcuae/extracted/pcuae-main/.options/agsp_files/data/games.ini` | Backup games.ini — confirms the exact field format used by AGSP games database |
+
+The extracted content is gitignored (re-run the unrar commands to restore). See `docs/references.md` for all source URLs.
 output before using.
 
 ## See also

@@ -55,6 +55,21 @@ openbox &
 OPENBOX_PID=$!
 sleep 0.5
 
+# Set a visible desktop background colour. Without this, openbox renders a
+# plain black root window and the VNC client looks like it's not working.
+xsetroot -solid '#0d1b2a'
+
+# ── 3. Auto-launch xterm so the display shows something immediately ────────────
+# Users connecting via noVNC see this terminal right away.
+# Right-click the desktop to open more windows (Openbox menu).
+xterm \
+    -title "AGSP Dev — $(hostname)" \
+    -geometry 190x50+0+0 \
+    -fa 'Monospace' -fs 10 \
+    -bg '#0d1b2a' -fg '#00d4aa' \
+    -e bash &
+sleep 0.3
+
 # ── 3. x11vnc (VNC server) ────────────────────────────────────────────────────
 echo "[display] Starting x11vnc on port ${VNC_PORT}..."
 x11vnc \

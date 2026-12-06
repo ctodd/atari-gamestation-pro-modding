@@ -9,9 +9,12 @@
 log/
 *.log
 
-# ── Extracted installer contents (reproduced by running scripts/extract-pcuae.sh) ──
+# ── Extracted installer contents (reproduced via: unrar x -y <file> <dest>/) ──
+# See pcuae/README.md for download + extraction instructions.
+# Keep README.md files committed so directory purpose is documented.
 pcuae/extracted/
 tools/AGSPGameManager070/
+!pcuae/extracted/.gitkeep
 
 # ── Terminal app — build artifacts and cloned source ─────────────────────────
 src/terminal/yaft-src/     # cloned by make terminal, not committed

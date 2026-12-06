@@ -29,6 +29,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Web-based VNC client + WebSocket proxy
     novnc \
     python3-websockify \
+    # xsetroot — sets the desktop background colour (without this, VNC shows black)
+    x11-xserver-utils \
   && rm -rf /var/lib/apt/lists/*
 
 # ── 2. Atari emulators ────────────────────────────────────────────────────────
