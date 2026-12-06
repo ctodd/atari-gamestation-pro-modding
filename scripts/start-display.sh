@@ -22,6 +22,38 @@ VNC_PORT=5900
 NOVNC_PORT=6080
 NOVNC_WEB="/usr/share/novnc"
 
+# XDG dirs — RetroArch and other tools need these; without them you get
+# "XDG_RUNTIME_DIR not set" errors and xdg-screensaver failures.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-/root/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-/root/.local/share}"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 0700 "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+
+# RetroArch core directory — cores/ in the workspace persists across container
+# restarts. Download or copy .so files there; RetroArch will find them.
+WORKSPACE_CORES="/workspace/cores"
+mkdir -p "$WORKSPACE_CORES"
+# Write a minimal retroarch.cfg that extends the system config with our extras
+RA_CFG="$XDG_CONFIG_HOME/retroarch/retroarch.cfg"
+mkdir -p "$(dirname "$RA_CFG")"
+if [ ! -f "$RA_CFG" ]; then
+    cat > "$RA_CFG" <<EOF
+# AGSP display container RetroArch config
+# System cores: /usr/lib/aarch64-linux-gnu/libretro/
+# Workspace cores (persisted on host): /workspace/cores/
+libretro_directory = "/workspace/cores:/usr/lib/aarch64-linux-gnu/libretro/"
+content_directory = "/workspace/firmware/v1.30/data/Games"
+savefile_directory = "/tmp/retroarch-saves"
+savestate_directory = "/tmp/retroarch-saves"
+screenshot_directory = "/workspace/cores/screenshots"
+video_driver = "sdl2"
+audio_driver = "alsa"
+menu_driver = "rgui"
+EOF
+    mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
+fi
+
 # ── Cleanup ───────────────────────────────────────────────────────────────────
 cleanup() {
     echo ""
@@ -104,14 +136,18 @@ echo "├───────────────────────�
 echo "│  Browser (noVNC) : http://localhost:${NOVNC_PORT}/vnc.html          │"
 echo "│  VNC client      : localhost:${VNC_PORT}  (no password)          │"
 echo "├─────────────────────────────────────────────────────────────┤"
-echo "│  DISPLAY=${DISPLAY_NUM} is set — GUI apps open in the VNC window   │"
-echo "│  Examples:                                                  │"
-echo "│    stella /workspace/firmware/v1.30/data/Games/.../*.a26    │"
-echo "│    retroarch                                                │"
-echo "│    ./my-armv7-binary   (runs natively — no QEMU needed)     │"
+echo "│  An xterm is open — DISPLAY=:99 is already set.             │"
 echo "│                                                             │"
-echo "│  ARMv7 binaries from cross-compilation run directly here.  │"
-echo "│  The arm64 kernel supports AArch32 compat mode natively.   │"
+echo "│  Run games:                                                 │"
+echo "│    stella                              2600 file browser    │"
+echo "│    retroarch                           libretro game picker  │"
+echo "│    agsp-launch                         AGSP-style launcher  │"
+echo "│                                                             │"
+echo "│  Add custom cores:                                          │"
+echo "│    cp mycore_libretro.so /workspace/cores/                  │"
+echo "│    (also persists on host at ./cores/)                      │"
+echo "│                                                             │"
+echo "│  ARMv7 binaries from cross-compilation run directly here.   │"
 echo "└─────────────────────────────────────────────────────────────┘"
 echo ""
 

@@ -21,6 +21,12 @@ src/terminal/yaft-src/     # cloned by make terminal, not committed
 src/terminal/yaft          # compiled binary, not committed
 src/terminal/mkfont_bdf
 
+# ── cores/ — RetroArch core binaries (.so) ───────────────────────────────────
+# Downloaded at runtime or copied manually. The directory itself is tracked
+# (via .gitkeep) but its contents are not. Screenshots written here are also excluded.
+cores/*.so
+cores/screenshots/
+
 # ── Build artifacts ───────────────────────────────────────────────────────────
 *.elf
 *.so

@@ -2,8 +2,14 @@ services:
 
   # ── dev ─────────────────────────────────────────────────────────────────────
   # Headless cross-compilation and firmware-analysis environment.
-  # Base image: Ubuntu 22.04 arm64 with cross-compiler, dasm, wasmtime,
-  # batariBasic WASM, 7800basic WASM, cc65, rkdeveloptool, Rust + zig.
+  #
+  # Mount strategy:
+  #   .:/workspace (read-write) — the full project is live-editable from the
+  #   host, and build outputs (ROMs, ELFs, firmware/build/) write back
+  #   automatically. The container runs as root; treat it accordingly.
+  #
+  #   For read-only analysis use `make shell-analyze`.
+  #   For firmware-safe dev (firmware/ and pcuae/ read-only) use `make shell-safe`.
   dev:
     image: agsp-dev
     build:
@@ -16,23 +22,25 @@ services:
     tty: true
 
   # ── display ─────────────────────────────────────────────────────────────────
-  # All dev tools PLUS a virtual framebuffer (Xvfb) with browser-based VNC.
-  # Use this service to run GUI tools (Stella, RetroArch) and view them in
-  # a browser without installing anything on the host.
+  # All dev tools + virtual framebuffer (Xvfb) with browser-based VNC.
   #
   # Access:
   #   Browser (noVNC) : http://localhost:6080/vnc.html
   #   VNC client      : localhost:5900  (no password)
   #
-  # ARMv7 note: the arm64 kernel supports AArch32 compat mode, so
-  # cross-compiled ARMv7 AGSP binaries run directly here — no QEMU.
+  # Mount strategy (same read-write default; see dev notes above).
+  # cores/ is an additional RetroArch core directory that persists across
+  # container restarts — place .so core files there to make them available.
+  #
+  # ARMv7 note: arm64 kernel supports AArch32 compat; ARMv7 binaries run directly.
   display:
-    image: agsp-display
+    image: agsp-dev-display
     build:
       context: .
       dockerfile: Dockerfile.display
     volumes:
-      - .:/workspace
+      - .:/workspace                    # project files (read-write)
+      - ./cores:/workspace/cores        # extra RetroArch cores (persisted on host)
     working_dir: /workspace
     stdin_open: true
     tty: true
@@ -40,11 +48,26 @@ services:
       - "5900:5900"   # VNC (raw — for native VNC clients)
       - "6080:6080"   # noVNC web UI
 
-  # ── USB / UART passthrough note ─────────────────────────────────────────────
-  # Docker on macOS cannot pass through USB devices. Use rkdeveloptool and
-  # picocom on the host directly (see scripts/setup-local.sh).
-  #
-  # On a Linux host, add the following under whichever service needs it:
-  #   devices:
-  #     - /dev/bus/usb:/dev/bus/usb
-  #   privileged: true
+  # ── display-safe ────────────────────────────────────────────────────────────
+  # Same as display but firmware/, pcuae/, and tools/ are read-only.
+  # Use this when you want VNC but don't need to write to downloaded assets.
+  display-safe:
+    image: agsp-dev-display
+    volumes:
+      - .:/workspace
+      - ./cores:/workspace/cores
+      # Override specific subtrees as read-only
+      - ./firmware:/workspace/firmware:ro
+      - ./pcuae:/workspace/pcuae:ro
+      - ./tools:/workspace/tools:ro
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    ports:
+      - "5900:5900"
+      - "6080:6080"
+
+  # ── USB / UART passthrough ─────────────────────────────────────────────────
+  # Docker on macOS cannot pass through USB. Use rkdeveloptool and picocom on
+  # the host directly (see scripts/setup-local.sh).
+  # On a Linux host add:  devices: [/dev/bus/usb:/dev/bus/usb]  + privileged: true

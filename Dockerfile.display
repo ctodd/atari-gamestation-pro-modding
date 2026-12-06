@@ -31,6 +31,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-websockify \
     # xsetroot — sets the desktop background colour (without this, VNC shows black)
     x11-xserver-utils \
+    # zenity — GTK file/message dialog used by agsp-launch game selector
+    zenity \
+    # xdg-utils — provides xdg-screensaver (suppresses RetroArch warning)
+    xdg-utils \
   && rm -rf /var/lib/apt/lists/*
 
 # ── 2. Atari emulators + libretro cores ──────────────────────────────────────
@@ -71,9 +75,10 @@ RUN dpkg --add-architecture armhf \
        libsdl2-2.0-0:armhf \
   && rm -rf /var/lib/apt/lists/*
 
-# ── 4. start-display entrypoint ───────────────────────────────────────────────
+# ── 4. start-display entrypoint + agsp-launch game selector ──────────────────
 COPY scripts/start-display.sh /usr/local/bin/start-display
-RUN chmod +x /usr/local/bin/start-display
+COPY scripts/agsp-launch.sh   /usr/local/bin/agsp-launch
+RUN chmod +x /usr/local/bin/start-display /usr/local/bin/agsp-launch
 
 # Ports:
 #   5900 — VNC (raw, for native VNC clients)

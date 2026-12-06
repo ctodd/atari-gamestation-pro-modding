@@ -17,7 +17,8 @@ ROOTFS_SECTORS  := 151552
 _run = $(COMPOSE) run --rm dev sh -c
 
 .PHONY: build rebuild shell run test \
-        build-display display \
+        build-display display display-safe \
+        shell-safe shell-analyze \
         firmware-info \
         firmware-extract-boot firmware-extract-rootfs \
         firmware-analyze-init firmware-build-custom firmware-flash-custom \
@@ -52,6 +53,26 @@ build-display: build ## Build the display container (extends dev, adds VNC + emu
 
 display: build-display ## Start display container  (VNC: :5900, noVNC: http://localhost:6080/vnc.html)
 	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display
+
+display-safe: build-display ## Start display container with firmware/pcuae/tools read-only (safer default for interactive VNC)
+	$(COMPOSE) run --rm -p 5900:5900 -p 6080:6080 display-safe
+
+shell-safe: ## Dev shell with firmware/ pcuae/ tools/ read-only  (protects downloaded assets)
+	docker run --rm -it \
+	  -v "$(PWD)/src:/workspace/src" \
+	  -v "$(PWD)/firmware:/workspace/firmware:ro" \
+	  -v "$(PWD)/pcuae:/workspace/pcuae:ro" \
+	  -v "$(PWD)/tools:/workspace/tools:ro" \
+	  -v "$(PWD)/docs:/workspace/docs" \
+	  -v "$(PWD)/firmware/build:/workspace/firmware/build" \
+	  -w /workspace \
+	  agsp-dev
+
+shell-analyze: ## Dev shell with entire workspace read-only  (pure inspection, nothing can be modified)
+	docker run --rm -it \
+	  -v "$(PWD):/workspace:ro" \
+	  -w /workspace \
+	  agsp-dev
 
 # ── Firmware analysis ─────────────────────────────────────────────────────────
 
