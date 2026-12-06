@@ -12,9 +12,11 @@ log/
 # ── Extracted installer contents (reproduced via: unrar x -y <file> <dest>/) ──
 # See pcuae/README.md for download + extraction instructions.
 # Keep README.md files committed so directory purpose is documented.
-pcuae/extracted/
-tools/AGSPGameManager070/
+pcuae/extracted/*
+tools/AGSPGameManager070/*
 !pcuae/extracted/.gitkeep
+!pcuae/extracted/README.md
+!tools/AGSPGameManager070/README.md
 
 # ── Terminal app — build artifacts and cloned source ─────────────────────────
 src/terminal/yaft-src/     # cloned by make terminal, not committed
@@ -53,20 +55,29 @@ firmware/v1.30.zip
 
 # Licensed game ROMs and box art extracted from Firmware.img data partition
 # (815 files, ~101 MB; reproduced via tools/ext2_reader.py)
-firmware/v1.30/data/
+firmware/v1.30/data/*
+!firmware/v1.30/data/README.md
 
 # Rockchip Windows driver package
-firmware/v1.30/driver/
+firmware/v1.30/driver/*
+!firmware/v1.30/driver/README.md
 
 # My Arcade Windows flasher (Firmware Updater)
-firmware/v1.30/updater/
+firmware/v1.30/updater/*
+!firmware/v1.30/updater/README.md
 
 # Extracted partition images — reproduced on demand from Firmware.img
 firmware/v1.30/rootfs.img
 firmware/v1.30/boot.img
 
 # Unpacked root filesystem — reproduced by `make firmware-extract-rootfs`
-firmware/v1.30/squashfs-root/
+firmware/v1.30/squashfs-root/*
+!firmware/v1.30/squashfs-root/README.md
+
+# Rockchip Linux 4.4 BSP kernel source — required for building USB kernel modules
+# Clone with: git clone --depth 1 https://github.com/rockchip-linux/kernel -b develop-4.4 firmware/kernel-src/
+firmware/kernel-src/*
+!firmware/kernel-src/README.md
 
 # Keep download instructions
 !firmware/v1.30/README.md
