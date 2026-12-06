@@ -114,8 +114,7 @@ x11vnc \
     -shared \
     -quiet \
     -xkb \
-    -clipboard \
-    -bg        # daemonises; PID tracked via pkill on exit
+    -bg        # clipboard sync is on by default; use -noclipboard to disable
 
 # Give x11vnc a moment to bind its port
 sleep 0.5
