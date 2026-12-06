@@ -86,12 +86,21 @@ display-safe: build-display ## Start display container with firmware/pcuae/tools
 display-shell: ## Open a second terminal in the running display container
 	bash scripts/display-shell.sh
 
-cores-populate: ## Copy arm64 libretro cores from display image to workspace/cores/arm64/
-	@mkdir -p cores/arm64
+cores-populate: ## Copy arm64 cores from display image + locally built games to cores/arm64/
+	@mkdir -p cores/arm64 cores/arm64/Custom
 	docker run --rm --entrypoint bash \
 	  -v "$(PWD)/cores/arm64:/dest" \
 	  agsp-dev-display \
-	  -c "cp /usr/lib/aarch64-linux-gnu/libretro/*.so /dest/; echo Copied $$(ls cores/arm64/*.so 2>/dev/null | wc -l | tr -d ' ') cores to cores/arm64/"
+	  -c "cp /usr/lib/aarch64-linux-gnu/libretro/*.so /dest/ && echo Copied \$$(ls /dest/*.so | wc -l) system cores to cores/arm64/"
+	@echo "Collecting locally built game cores → cores/arm64/Custom/ ..."
+	@n=0; \
+	for f in $$(find src -name '*_libretro_arm64.so' 2>/dev/null | sort); do \
+	  base=$$(basename "$$f" | sed 's/_arm64\.so$$/.so/'); \
+	  cp "$$f" cores/arm64/Custom/"$$base"; \
+	  echo "  $$base"; \
+	  n=$$((n+1)); \
+	done; \
+	echo "Collected $$n custom core(s) → cores/arm64/Custom/"
 
 # ── Firmware analysis ─────────────────────────────────────────────────────────
 

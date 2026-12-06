@@ -25,14 +25,17 @@ src/terminal/mkfont_bdf
 
 # ── cores/ — RetroArch core binaries (.so) ───────────────────────────────────
 # Directory is tracked; contents are not.
-# arm64/ — cores for the display container's arm64 RetroArch
-# arm32-device/ — cores for the AGSP device (copy to /sdcard/cores/ on SD card)
+# arm64/        — system cores (populated from the display image via cores-populate)
+# arm64/Custom/ — locally built game cores (populated from src/**/*_libretro_arm64.so)
+# arm32-device/ — ARMv7 cores for the AGSP device (copy to /sdcard/cores/ on SD card)
 cores/arm64/*.so
+cores/arm64/Custom/*.so
 cores/arm32-device/*.so
 cores/screenshots/
 
 # ── Build artifacts ───────────────────────────────────────────────────────────
 *.elf
+*.bsv
 *.so
 *.a
 *.o

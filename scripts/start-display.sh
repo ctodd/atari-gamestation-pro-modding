@@ -44,7 +44,7 @@ if [ ! -f "$RA_CFG" ]; then
 # Delete this file to regenerate defaults on next container start.
 
 # Core search paths: workspace first (persists on host), then system baked-in
-libretro_directory = "/workspace/cores/arm64:/usr/lib/aarch64-linux-gnu/libretro/"
+libretro_directory = "/workspace/cores/arm64/Custom:/workspace/cores/arm64:/usr/lib/aarch64-linux-gnu/libretro/"
 
 # Default content directory (AGSP game ROMs)
 content_directory = "/workspace/firmware/v1.30/data/Games"
