@@ -41,6 +41,15 @@ cores/screenshots/
 *.o
 target/
 
+# batari Basic / 7800basic build outputs (written alongside the source .bas file)
+*.bin
+*.asm
+*.lst
+*.sym
+*.bB
+includes.bB
+2600basic_variable_redefs.h
+
 # Root-level build directory (C/Rust out-of-tree builds)
 /build/
 

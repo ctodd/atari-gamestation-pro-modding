@@ -204,7 +204,7 @@ terminal: ## Cross-compile yaft (framebuffer terminal) for ARMv7
 #
 # Usage: make rom-2600 SRC=src/my-game/game.bas
 rom-2600: ## Build a 2600 ROM with batari Basic  (SRC=... required)
-	$(_run) "cd /workspace/$$(dirname $(SRC)) && bB=\$\$bB 2600basic.sh $$(basename $(SRC))"
+	$(_run) "cd /workspace/$$(dirname $(SRC)) && 2600basic.sh $$(basename $(SRC))"
 
 # ── 7800 development ──────────────────────────────────────────────────────────
 # Usage: make rom-7800 SRC=src/my-game/game.bas
