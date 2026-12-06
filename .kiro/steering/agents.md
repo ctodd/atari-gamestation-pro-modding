@@ -74,11 +74,13 @@ ARM32 binaries from cross-compilation run natively in both containers — the ar
 
 ## Display container specifics
 
-- **VNC password:** generated randomly at startup, shown in startup banner. Never hardcoded.
-- **Audio:** `SDL_AUDIODRIVER=dummy` + `audio_driver = "sdl2"` in RetroArch config. SDL2 dummy provides silent audio callback for correct game timing. `audio_mute_enable = true`.
-- **Game speed:** driven by audio sync to SDL2 dummy backend → runs at core's native rate (stella2014 NTSC ≈ 59.92 fps).
-- **Clipboard in xterm:** Shift+Insert to paste. Cmd+V sends `^V` (not a paste). Right-click → Paste also works.
+- **VNC password:** generated randomly at startup, shown in startup banner. Never hardcoded. Override: `VNC_PASSWORD=mypass make display`.
+- **Audio:** `SDL_AUDIODRIVER=dummy` is a Docker `ENV` (not just a shell export) so every process inherits it. `audio_driver = "sdl2"` in RetroArch config. SDL2 dummy provides silent audio callback for correct game timing. `audio_mute_enable = true`.
+- **Game speed:** driven by audio sync to SDL2 dummy backend → runs at core's native rate (stella2014 NTSC ≈ 59.92 fps). If games still run fast, verify `echo $SDL_AUDIODRIVER` returns `dummy` in the shell launching RetroArch. If blank, `make rebuild-display` is required.
+- **Clipboard in xterm (macOS/TigerVNC):** enable bidirectional clipboard in TigerVNC Preferences, then `Cmd+V` is intercepted by TigerVNC and injected as clipboard content. Mac has no Insert key — X11's `Shift+Insert` does not apply. Right-click in xterm shows the xterm option menu (not paste).
 - **Rebuild after script changes:** always use `make rebuild-display` (forces `--no-cache`) to avoid Docker cache trapping old scripts.
+- **Terminal app (yaft) in container:** yaft requires `/dev/fb0` which does not exist in the Docker display container. yaft is for the physical AGSP device only. Use `xterm` in the container.
+- **Window manager:** Openbox is running. Right-click the desktop for the app menu. If focus is lost, right-click → New Terminal.
 
 ## Style conventions for this project
 
@@ -89,7 +91,7 @@ ARM32 binaries from cross-compilation run natively in both containers — the ar
 - Do not add warranty disclaimers to code comments — the LICENSE covers it
 - Commit messages: `type(scope): description` format; body explains the why
 
-## Open TODOs (as of latest session)
+## Open TODOs (as of Dec 5, 2026)
 
 - [ ] Complete `gen_games_ini.sh` SQL query — verify `class_type` encoding for Atari tabs
 - [ ] Build `r8152.ko` for Linux 4.4.194 + RK3032 to enable USB Ethernet

@@ -73,12 +73,8 @@ EOF
     mkdir -p /tmp/retroarch-saves "$WORKSPACE_CORES/screenshots"
 fi
 
-# SDL audio — SDL2 with dummy backend provides a working audio callback so
-# RetroArch can sync game speed to it without ALSA errors or hardware.
-# SDL_AUDIODRIVER=dummy makes SDL2 succeed silently (discards all audio data).
-# This is set before x11vnc and websockify start so it's in the environment
-# for all subsequent processes (Stella, RetroArch, any SDL2 app).
-export SDL_AUDIODRIVER=dummy
+# SDL_AUDIODRIVER=dummy is set as a Docker ENV in Dockerfile.display — it is
+# already in every process's environment. No export needed here.
 
 # ── Cleanup ───────────────────────────────────────────────────────────────────
 cleanup() {
@@ -108,6 +104,36 @@ for i in $(seq 1 20); do
 done
 
 # ── 2. Openbox window manager ─────────────────────────────────────────────────
+# Configure the right-click desktop menu before starting openbox.
+# Without this, right-clicking the desktop does nothing (openbox default).
+mkdir -p "$XDG_CONFIG_HOME/openbox"
+cat > "$XDG_CONFIG_HOME/openbox/menu.xml" <<'MENUEOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/">
+<menu id="root-menu" label="AGSP Dev">
+  <item label="New Terminal">
+    <action name="Execute">
+      <command>xterm -title "Terminal" -geometry 150x38 -fa Monospace -fs 10 -bg '#0d1b2a' -fg '#00d4aa' -e bash</command>
+    </action>
+  </item>
+  <separator/>
+  <item label="Stella (Atari 2600)">
+    <action name="Execute"><command>stella</command></action>
+  </item>
+  <item label="RetroArch">
+    <action name="Execute"><command>retroarch</command></action>
+  </item>
+  <item label="AGSP Game Launcher">
+    <action name="Execute"><command>agsp-launch</command></action>
+  </item>
+  <separator/>
+  <item label="Reconfigure Openbox">
+    <action name="Reconfigure"/>
+  </item>
+</menu>
+</openbox_menu>
+MENUEOF
+
 echo "[display] Starting Openbox..."
 openbox &
 OPENBOX_PID=$!
@@ -117,12 +143,12 @@ sleep 0.5
 # plain black root window and the VNC client looks like it's not working.
 xsetroot -solid '#0d1b2a'
 
-# ── 3. Auto-launch xterm so the display shows something immediately ────────────
-# Users connecting via noVNC see this terminal right away.
-# Right-click the desktop to open more windows (Openbox menu).
+# ── 3. Auto-launch xterm ──────────────────────────────────────────────────────
+# 150×38 fits within 1280×720 at Monospace-10 (~8px wide chars → 1200px + borders).
+# If you lose focus (beeping when typing), right-click the desktop → New Terminal.
 xterm \
     -title "AGSP Dev — $(hostname)" \
-    -geometry 190x50+0+0 \
+    -geometry 150x38+0+0 \
     -fa 'Monospace' -fs 10 \
     -bg '#0d1b2a' -fg '#00d4aa' \
     -e bash &

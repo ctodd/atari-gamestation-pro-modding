@@ -172,28 +172,38 @@ The container runs as root. `make display-safe` is the safer default for interac
 ## Copy/paste with the VNC clipboard
 
 **TigerVNC Viewer** (`make install-vnc`):
-- Clipboard syncs automatically in both directions
-- **Paste INTO xterm:** `Shift+Insert` — this is the standard X11 paste shortcut
-- `Cmd+V` sends a literal `^V` to the terminal (you'll hear a bell, nothing pastes)
-- Right-click anywhere in xterm → Paste also works
-- **Copy FROM xterm:** select text with mouse → available on macOS clipboard immediately
 
-**macOS Screen Sharing** (`Finder → Go → Connect to Server → vnc://localhost`):
-- Password shown in `make display` output
-- Clipboard sync is unreliable with x11vnc — TigerVNC is the better choice
+1. TigerVNC Preferences → Security (or Connection) → enable **"Accept clipboard from server"** and **"Send clipboard to server"**
+2. Copy something on your Mac (`Cmd+C`) — TigerVNC sends it to the VNC server automatically
+3. In xterm, paste with **`Cmd+V`** — TigerVNC intercepts this on macOS and injects the clipboard
+4. To copy FROM xterm: select text with the mouse → immediately on your Mac clipboard
+
+> Mac keyboards have no Insert key, so the X11 `Shift+Insert` shortcut does not apply here.  
+> Right-click in xterm shows the xterm option menu (Scroll, Main, Ptr) — that is normal X11 behaviour, not a paste action.
 
 **noVNC (browser)** — works in Chrome or Firefox; Safari blocks clipboard API on localhost:
 1. Copy text on your Mac (`Cmd+C`)
-2. Left sidebar → clipboard icon → the textarea shows your clipboard
-3. If not auto-synced: paste into the textarea (`Cmd+V`)
-4. In xterm: `Shift+Insert` or right-click → Paste
+2. Left sidebar → clipboard icon → paste into the textarea (`Cmd+V`) if not auto-filled
+3. In xterm: Cmd+V via TigerVNC mapping
 
 **Command-line clipboard inside the container:**
 ```bash
-echo "some text" | xclip -selection clipboard   # copy to clipboard
-xclip -selection clipboard -o                   # paste from clipboard
-xdotool type "text to type into focused window" # type into focused window
+xclip -selection clipboard -o          # see what's currently on the clipboard
+echo "text" | xclip -selection clipboard    # put text on the clipboard
+xdotool type "text to inject into focused window"
 ```
+
+---
+
+## Window manager (Openbox)
+
+The display container runs **Openbox**. It provides window titlebars, move/resize, and a right-click desktop menu.
+
+**Right-click the desktop** for the menu: New Terminal, Stella, RetroArch, AGSP Game Launcher.
+
+**Lost focus / beeping:** click any window's titlebar to give it focus. If nothing is visible, right-click the desktop → New Terminal.
+
+Openbox has no taskbar — windows that scroll off screen are still there. Drag their titlebars back, or close and reopen via the right-click menu.
 
 ---
 
@@ -203,9 +213,12 @@ xdotool type "text to type into focused window" # type into focused window
 | `XDG_RUNTIME_DIR not set` | start-display.sh sets this; rebuild with `make build-display` to pick up the fix |
 | `XFree86-VidModeExtension missing` | Harmless — Xvfb doesn't expose this deprecated extension; RetroArch still runs |
 | `xdg-screensaver: not found` | Harmless — now suppressed by installing `xdg-utils` in the image |
-| RetroArch can't find core | Copy core to `/workspace/cores/` or install via Online Updater |
+| RetroArch can't find core | Copy core to `/workspace/cores/arm64/` or install via Online Updater |
 | `Container already running` | `docker rm -f agsp-display` then `make display` |
-| `x11vnc: unrecognized option -clipboard` | Old image baked the wrong script. Run `make rebuild-display` (forces `--no-cache`) then `make display`. |
-| Games run too fast | Caused by `audio_driver = "null"`. Use `audio_driver = "sdl2"` with `SDL_AUDIODRIVER=dummy` and `audio_sync = "true"`. Delete `~/.config/retroarch/retroarch.cfg` in the container to regenerate from start-display.sh defaults. |
-| Pasting in xterm plays a bell sound | You pressed `Cmd+V` which sends `^V`. Use `Shift+Insert` or right-click → Paste instead. |
-| Cores lost after restart | Use `/workspace/cores/` — host-persisted. Cores in `~/.config/retroarch/cores/` are lost. |
+| `x11vnc: unrecognized option -clipboard` | Old image. Run `make rebuild-display` then `make display`. |
+| Games run too fast | `SDL_AUDIODRIVER` not set. Open a fresh terminal: `echo $SDL_AUDIODRIVER` should print `dummy`. If blank, run `make rebuild-display` — the Docker ENV fix requires a rebuild. |
+| Pasting in xterm — bell sound | `Cmd+V` sends terminal escape `^V`. Enable TigerVNC bidirectional clipboard in Preferences, then `Cmd+V` is intercepted by TigerVNC before reaching xterm. |
+| Typing produces beeps, nothing appears | Keyboard focus is on the openbox desktop. Right-click desktop → New Terminal. |
+| xterm overflows display | Old geometry (190×50). Right-click desktop → New Terminal opens a correctly sized one (150×38). |
+| No right-click menu on desktop | Old image without openbox menu.xml. Run `make rebuild-display`. |
+| Cores lost after restart | Use `/workspace/cores/arm64/` — host-persisted. Cores in `~/.config/retroarch/cores/` are lost on container removal. |

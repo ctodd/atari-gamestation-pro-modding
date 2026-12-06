@@ -100,5 +100,13 @@ EXPOSE 5900 6080
 # without needing -e flags. start-display.sh also sets it explicitly.
 ENV DISPLAY=:99
 
+# SDL audio driver — must be a Docker ENV so every process (RetroArch, Stella,
+# any SDL2 app) inherits it regardless of how it's launched. 'dummy' makes SDL2
+# audio succeed silently, giving RetroArch a working audio callback for correct
+# game timing without ALSA hardware or errors. Setting it only in start-display.sh
+# is insufficient because child shells opened via docker exec or xterm don't
+# inherit shell-only exports.
+ENV SDL_AUDIODRIVER=dummy
+
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/start-display"]
