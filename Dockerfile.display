@@ -67,5 +67,9 @@ RUN chmod +x /usr/local/bin/start-display
 #   6080 — noVNC web UI  →  http://localhost:6080/vnc.html
 EXPOSE 5900 6080
 
+# DISPLAY is set as an image ENV so every `docker exec` session inherits it
+# without needing -e flags. start-display.sh also sets it explicitly.
+ENV DISPLAY=:99
+
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/start-display"]
