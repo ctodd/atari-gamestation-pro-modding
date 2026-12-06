@@ -24,7 +24,7 @@ _run = $(COMPOSE) run --rm dev sh -c
 
 .PHONY: build rebuild setup install-vnc shell shell-safe shell-analyze run test \
         build-display rebuild-display display display-stop display-safe display-shell \
-        cores-populate \
+        cores-populate play \
         firmware-info \
         firmware-extract-boot firmware-extract-rootfs \
         firmware-analyze-init firmware-build-custom firmware-flash-custom \
@@ -210,6 +210,17 @@ rom-2600: ## Build a 2600 ROM with batari Basic  (SRC=... required)
 # Usage: make rom-7800 SRC=src/my-game/game.bas
 rom-7800: ## Build a 7800 ROM with 7800basic  (SRC=... required)
 	$(_run) "cd /workspace/$$(dirname $(SRC)) && 7800basic.sh $$(basename $(SRC))"
+
+# ── Play a ROM in the display container ───────────────────────────────────────
+# Usage: make play ROM=src/hello-2600/game.bas.bin
+# Starts the display container if it isn't already running.
+# The game appears in the VNC window (http://localhost:6080/vnc.html).
+play: ## Play a ROM in the display container VNC window  (ROM=path/to/rom.bin required)
+	@if ! docker ps -q --filter name=agsp-display | grep -q .; then \
+	    echo "Display container not running — starting it..."; \
+	    bash scripts/display-start.sh; \
+	fi
+	docker exec agsp-display bash -c "DISPLAY=:99 stella '/workspace/$(ROM)'"
 
 # ── Cross-compilation ─────────────────────────────────────────────────────────
 # Usage: make cross-c SRC=src/launcher/main.c OUT=firmware/v1.30/launcher.elf
